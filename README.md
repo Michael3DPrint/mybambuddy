@@ -3,7 +3,7 @@
 [![check](https://github.com/Michael3DPrint/mybambuddy/actions/workflows/check.yml/badge.svg)](https://github.com/Michael3DPrint/mybambuddy/actions/workflows/check.yml)
 
 MyBambuddy is an Android app for monitoring and controlling a Bambu Lab printer through your own [Bambuddy](https://github.com/maziggy/bambuddy) server.
-It is a personal project written for one Bambu Lab X2D, tested against Bambuddy 1.3.0 and Spoolman 0.27.1.
+It is a personal project written for one Bambu Lab X2D, tested against Bambuddy 1.3.1 and Spoolman 0.27.1.
 It speaks plain HTTP and can send real commands to your printer, so read the warnings below before you use it.
 
 **Unofficial.**
