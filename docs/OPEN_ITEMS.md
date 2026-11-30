@@ -11,6 +11,7 @@ The rules and the environment are in `AGENTS.md` and `docs/ENGINEERING_STANDARDS
 | OI-65 | Filament preset for barcode spools | agent | medium |
 | OI-73 | Versioning | agent | medium |
 | OI-74 | Insert the spool, then load | owner | high |
+| OI-75 | Live camera reconnects | owner | medium |
 | OI-59 | Setup help: printer scan and remaining Help links | agent | medium |
 | OI-53 | Print flow follow-ups | agent | low |
 | OI-22 | UI findings and the user-facing text policy | agent and owner | medium |
@@ -72,6 +73,12 @@ It is built and unit-tested against fakes.
 Not verified: how a real AMS reports a slot right after a manual insert, and how the two dialogs feel on the phone.
 Done when the owner has loaded a spool this way on a real printer and reported the result.
 
+## OI-75 Live camera reconnects
+
+Design 56 makes the live view clear a stale frame and reopen a dropped stream, with a limit of five failures.
+It is built and its rule is unit-tested.
+Not verified: the behavior on a phone after the app returns from the background, which only the owner can try.
+Done when the owner has watched the live view survive a background trip and reported the result.
 
 ## OI-59 Setup help
 

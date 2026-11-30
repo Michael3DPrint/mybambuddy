@@ -21,11 +21,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.michael3dprint.mybambuddy.R
+import io.github.michael3dprint.mybambuddy.domain.policy.CameraReconnect
 import io.github.michael3dprint.mybambuddy.util.MjpegStream
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
 
-/** Live MJPEG view. Streams only while the screen is visible (STARTED); leaving closes the connection. */
+/** Live MJPEG view. Streams only while the screen is visible (STARTED); leaving closes the connection, and a dropped stream is reopened (design 56). */
 @Composable
 fun LiveCameraView(client: OkHttpClient, url: String, modifier: Modifier = Modifier) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -34,14 +36,26 @@ fun LiveCameraView(client: OkHttpClient, url: String, modifier: Modifier = Modif
 
     LaunchedEffect(url, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            var failures = 0
             failed = false
-            try {
-                MjpegStream.frames(client, url).collect { frame = it }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                failed = true
+            frame = null
+            // Reopens the stream when it ends or fails, up to CameraReconnect.MAX_FAILURES in a row (design 56).
+            while (CameraReconnect.shouldRetry(failures)) {
+                try {
+                    MjpegStream.frames(client, url).collect {
+                        frame = it
+                        failures = 0
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // A dropped or refused connection is counted below, like a stream the server closed.
+                }
+                frame = null
+                failures++
+                if (CameraReconnect.shouldRetry(failures)) delay(CameraReconnect.waitMillis(failures))
             }
+            failed = true
         }
     }
 
