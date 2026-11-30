@@ -38,6 +38,9 @@ Built; it reads only and sends nothing to the printer.
 - A spool card that is not loaded shows nothing extra.
 - In the slot sheet, `whereLoaded` says "In this slot" for the tapped slot and "In AMS 1 slot 4" for others.
 - The slot sheet's current-filament line also names the inventory spool when one is linked.
+- A loaded spool whose slot differs from it (`SlotMismatchRule.mismatchesBySpool`) shows one short line under its location, such as "Weight mismatch · Check details".
+  `SlotMismatchText.cardNote` builds it from what differs: material, colour, weight, or a comma list of them.
+  The slot sheet has the full wording (design 32).
 
 ## Tests
 

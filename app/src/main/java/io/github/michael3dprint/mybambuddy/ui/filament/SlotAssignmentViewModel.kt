@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.michael3dprint.mybambuddy.data.api.ApiResult
+import io.github.michael3dprint.mybambuddy.data.api.dataOrEmpty
 import io.github.michael3dprint.mybambuddy.data.api.toUiErrorState
 import io.github.michael3dprint.mybambuddy.domain.model.AmsTray
 import io.github.michael3dprint.mybambuddy.domain.model.AmsUnit
@@ -46,7 +47,7 @@ class SlotAssignmentViewModel(private val ams: AmsRepository) : ViewModel() {
     fun beginLoad(spool: Spool) {
         _pendingLoad.value = PendingLoad(spool, emptyList(), loading = true)
         viewModelScope.launch {
-            val units = (ams.getAms() as? ApiResult.Success)?.data.orEmpty()
+            val units = ams.getAms().dataOrEmpty()
             _pendingLoad.value = PendingLoad(spool, units)
             if (units.isEmpty()) _messages.emit("No AMS available to load into.")
         }

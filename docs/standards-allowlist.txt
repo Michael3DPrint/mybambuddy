@@ -2,3 +2,7 @@
 # An entry that is no longer needed fails the test, so this list cannot go stale. Add an entry only with a real reason.
 dead:getHealth | kept on purpose for the optional diagnostics check and manual use; its lenient parser and tests stay
 dead:writeTo | overrides OkHttp RequestBody.writeTo, which OkHttp calls when the upload is sent
+# One home per rule (design 53): home:<rule>:<path under the main package> | reason.
+home:temperature:domain/policy/SpokenText.kt | reads °C to speak it; it does not format a temperature
+home:time-left:ui/detail/PrinterDetailPreview.kt | sample text in a design-tool preview, never shown in the app
+home:time-left:ui/printers/PrintersPreviews.kt | sample text in a design-tool preview, never shown in the app

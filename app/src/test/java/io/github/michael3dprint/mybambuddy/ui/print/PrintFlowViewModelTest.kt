@@ -35,8 +35,12 @@ import io.github.michael3dprint.mybambuddy.domain.slicing.SliceMemoryStore
 import io.github.michael3dprint.mybambuddy.testutil.AllowAllToolGate
 import io.github.michael3dprint.mybambuddy.testutil.InMemorySliceMemory
 import io.github.michael3dprint.mybambuddy.testutil.ScriptedQueue
+import io.github.michael3dprint.mybambuddy.ui.filament.FailingSpools
 import io.github.michael3dprint.mybambuddy.ui.filament.FakeAms
+import io.github.michael3dprint.mybambuddy.ui.filament.FakeSpools
 import io.github.michael3dprint.mybambuddy.ui.filament.testAmsUnit
+import io.github.michael3dprint.mybambuddy.ui.filament.testAmsUnitWithSpool
+import io.github.michael3dprint.mybambuddy.ui.filament.testSpool
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
@@ -222,9 +226,10 @@ class PrintFlowViewModelTest {
         }
     }
     private var queue = ScriptedQueue(listOf(listOf(printingJob)))
+    private var spools: io.github.michael3dprint.mybambuddy.domain.repo.SpoolRepository = FakeSpools(emptyList())
 
     private fun vm(files: PrintFileRepository, gate: PrinterToolGate = AllowAllToolGate, printers: PrinterRepository = FakePrinters()) =
-        PrintFlowViewModel(files, printers, ams, gate, queue, control, memory)
+        PrintFlowViewModel(files, printers, ams, gate, queue, control, spools, memory)
 
     private fun deny(text: String) = object : PrinterToolGate {
         override suspend fun refusal(printerId: String, tool: PrinterTool, printerName: String) = text
@@ -245,6 +250,34 @@ class PrintFlowViewModelTest {
         assertTrue(s.findings.none { it.level == io.github.michael3dprint.mybambuddy.domain.print.FindingLevel.BLOCKER })
         assertTrue(s.canAdd && s.canStart)
         assertEquals(listOf("upload"), files.calls)
+    }
+
+    @Test
+    fun `the review reads the spools so a slot shows its recorded spool's grams`() = runTest(dispatcher) {
+        ams.units = ApiResult.Success(listOf(testAmsUnitWithSpool))
+        spools = FakeSpools(listOf(testSpool))
+        val vm = vm(FakeFiles())
+        vm.begin("1")
+        advanceUntilIdle()
+        vm.onFilePicked(Source())
+        advanceUntilIdle()
+        val s = vm.state.value
+        assertEquals(mapOf(5 to testSpool), s.spoolsById)
+        assertEquals(750, s.slots.single().gramsLeft)
+    }
+
+    @Test
+    fun `a failed spool read leaves the slots as the printer reports them`() = runTest(dispatcher) {
+        ams.units = ApiResult.Success(listOf(testAmsUnitWithSpool))
+        spools = FailingSpools()
+        val vm = vm(FakeFiles())
+        vm.begin("1")
+        advanceUntilIdle()
+        vm.onFilePicked(Source())
+        advanceUntilIdle()
+        val s = vm.state.value
+        assertTrue(s.spoolsById.isEmpty())
+        assertEquals(300, s.slots.single().gramsLeft)
     }
 
     @Test

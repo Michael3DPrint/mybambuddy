@@ -179,6 +179,10 @@ Reading order for a newcomer: `README.md`, this file, `docs/ENGINEERING_STANDARD
 | `docs/design/47-setup-guides-welcome-scan-and-error-help.md` | Setup guides, welcome screen, Find Bambuddy and error help |
 | `docs/design/48-ui-patterns-and-setup-help-layout.md` | UI patterns, and the Setup help and Settings layout |
 | `docs/design/49-spool-locations.md` | Spool locations |
+| `docs/design/50-barcode-scanner.md` | Barcode scanner |
+| `docs/design/51-barcode-index.md` | Barcode product index and remembered barcodes |
+| `docs/design/52-spool-filament-preset.md` | Filament preset for barcode spools |
+| `docs/design/53-consistency-checks.md` | Consistency checks for code and documents |
 | `docs/design/filament-ams-drying-nfc-barcode.md` | Filament tab: spools, AMS, drying, NFC tags and barcode |
 
 ## Glossary

@@ -4,12 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.michael3dprint.mybambuddy.data.api.ApiResult
+import io.github.michael3dprint.mybambuddy.data.api.dataOrEmpty
 import io.github.michael3dprint.mybambuddy.data.api.toUiErrorState
 import io.github.michael3dprint.mybambuddy.domain.model.AmsUnit
 import io.github.michael3dprint.mybambuddy.domain.model.Spool
 import io.github.michael3dprint.mybambuddy.domain.model.UiErrorState
 import io.github.michael3dprint.mybambuddy.domain.repo.AmsRepository
 import io.github.michael3dprint.mybambuddy.domain.repo.SpoolRepository
+import io.github.michael3dprint.mybambuddy.domain.repo.spoolsByIdOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,7 +55,7 @@ class AmsViewModel(private val ams: AmsRepository, private val spools: SpoolRepo
             when (val result = ams.getAms()) {
                 is ApiResult.Success -> {
                     _state.value = AmsListState.Success(result.data)
-                    (spools.getSpools() as? ApiResult.Success)?.let { r -> _spoolsById.value = r.data.associateBy { it.id } }
+                    spools.spoolsByIdOrNull()?.let { _spoolsById.value = it }
                 }
                 is ApiResult.Error ->
                     // Keep showing the last data when a refresh fails.
@@ -65,7 +67,7 @@ class AmsViewModel(private val ams: AmsRepository, private val spools: SpoolRepo
     fun chooseSlot(unit: AmsUnit, trayId: Int) {
         _slotTarget.value = SlotTarget(unit, trayId)
         viewModelScope.launch {
-            val all = (spools.getSpools() as? ApiResult.Success)?.data.orEmpty()
+            val all = spools.getSpools().dataOrEmpty()
             _spoolChoices.value = all
         }
     }

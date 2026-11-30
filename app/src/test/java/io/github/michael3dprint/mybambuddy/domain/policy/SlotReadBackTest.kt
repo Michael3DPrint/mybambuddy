@@ -31,6 +31,12 @@ class SlotReadBackTest {
     }
 
     @Test
+    fun `a blank material on either side is confirmed when the colour matches`() {
+        assertEquals(ReadBack.CONFIRMED, SlotReadBack.compare(spool, tray("", "008080FF")))
+        assertEquals(ReadBack.CONFIRMED, SlotReadBack.compare(spool.copy(material = ""), tray("PLA", "008080FF")))
+    }
+
+    @Test
     fun `colour is only compared when both sides have one`() {
         assertEquals(ReadBack.CONFIRMED, SlotReadBack.compare(spool.copy(colorHex = ""), tray("PLA", "FFFFFFFF")))
         assertEquals(ReadBack.CONFIRMED, SlotReadBack.compare(spool, tray("PLA", "")))

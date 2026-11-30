@@ -25,7 +25,7 @@ Built; it reads only (GET) and never sends a command.
    -> DeveloperModeGuard -> ReadinessCheck.check(id) -> refusal text or send
    -> QueueViewModel.refreshStartBlocked -> ReadinessCheck.checkAll() -> START_QUEUED_PRINT per printer
 
- GET printers/{id}/status (polled) -> PrinterMapper -> Printer.capabilities
+ GET printers/{id}/status (polled) -> PrinterMapper.kt -> Printer.capabilities
    -> ReadinessEvaluator.evaluate -> PrintersUiState.readiness -> PrinterCard RemoteControlLine
    -> ReadinessEvaluator.evaluate in PrinterDetailPane -> DiagnosticsGroup -> RemoteControlSection (Tools tab)
 ```

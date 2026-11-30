@@ -3,3 +3,15 @@
 # and if a name listed here shows up in the code (remove it then). A design written before its code goes here as "proposed".
 PascalCase | a naming convention in the standards, not an identifier
 CachingXRepository | placeholder pattern for the five CachingXRepository decorators
+MakerWorld | the name of Bambu Lab's model site, not an identifier
+OpenDocument | Android's picker contract, used as ActivityResultContracts.OpenDocument without an import
+X2D | a printer model name
+P1S | a printer model name
+OkHttp | the HTTP library's name
+WebSocket | the protocol's name
+SemiBold | a font weight, used as FontWeight.SemiBold without an import
+MutableList | a Kotlin standard library type named in the standards
+RepositoryImpl | the suffix pattern of repository implementations
+UiState | the suffix pattern of screen state classes
+ViewModels | the plural of the Android class name
+BarcodeIndexRefresher | proposed in design 51, not built (OI-64)

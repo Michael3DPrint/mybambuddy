@@ -82,6 +82,7 @@ fun PrinterFilamentSection(
     confirmation?.let {
         ConfirmLoadDialog(
             it,
+            spoolsById,
             onConfirm = {
                 slotViewModel.confirmLoad()
                 amsViewModel.dismissSlot()

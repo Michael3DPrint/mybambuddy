@@ -195,8 +195,10 @@ class AppContainer(app: Application) {
     /** The factory for the Previous prints list of one printer, or of all printers when [printerId] is null (design 44). */
     fun previousPrintsFactory(printerId: Int?) = PreviousPrintsViewModel.Factory(archives, printerId)
 
-    val printFlowFactory by lazy { PrintFlowViewModel.Factory(printFiles, printers, ams, toolGate, queue, printControl, sliceMemory) }
-    val queueJobFactory by lazy { QueueJobViewModel.Factory(queue, printFiles, printers, ams, sliceMemory) }
+    val printFlowFactory by lazy {
+        PrintFlowViewModel.Factory(printFiles, printers, ams, toolGate, queue, printControl, spools, sliceMemory)
+    }
+    val queueJobFactory by lazy { QueueJobViewModel.Factory(queue, printFiles, printers, ams, spools, sliceMemory) }
     val queue: QueueRepository = CachingQueueRepository(
         QueueRepositoryImpl(ApiClient.createService(okHttp, QueueApi::class.java), toolGate),
         cacheStore(cacheDir, "queue", moshi, QueueCache::class.java),

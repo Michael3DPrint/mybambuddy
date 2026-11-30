@@ -30,6 +30,7 @@ import io.github.michael3dprint.mybambuddy.domain.model.ArchiveRef
 import io.github.michael3dprint.mybambuddy.domain.model.HistoryItem
 import io.github.michael3dprint.mybambuddy.domain.model.HistoryStatus
 import io.github.michael3dprint.mybambuddy.domain.policy.PreviousPrintFilter
+import io.github.michael3dprint.mybambuddy.domain.policy.StatusWords
 import io.github.michael3dprint.mybambuddy.ui.common.Spoken
 import io.github.michael3dprint.mybambuddy.ui.common.politeLive
 import io.github.michael3dprint.mybambuddy.ui.print.LocalRunAgain
@@ -114,9 +115,9 @@ private fun PreviousPrintCard(print: HistoryItem, picture: ByteArray?, onRunAgai
 }
 
 private fun statusWord(status: HistoryStatus) = when (status) {
-    HistoryStatus.SUCCESS -> "Completed"
-    HistoryStatus.CANCELLED -> "Cancelled"
-    HistoryStatus.FAILED -> "Failed"
-    HistoryStatus.IN_PROGRESS -> "Printing"
-    HistoryStatus.UNKNOWN -> "Unknown"
+    HistoryStatus.SUCCESS -> StatusWords.COMPLETED
+    HistoryStatus.CANCELLED -> StatusWords.CANCELLED
+    HistoryStatus.FAILED -> StatusWords.FAILED
+    HistoryStatus.IN_PROGRESS -> StatusWords.PRINTING
+    HistoryStatus.UNKNOWN -> StatusWords.UNKNOWN
 }

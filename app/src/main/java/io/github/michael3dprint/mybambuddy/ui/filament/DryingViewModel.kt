@@ -8,6 +8,7 @@ import io.github.michael3dprint.mybambuddy.data.api.toUiErrorState
 import io.github.michael3dprint.mybambuddy.domain.model.AmsUnit
 import io.github.michael3dprint.mybambuddy.domain.model.DryingPresets
 import io.github.michael3dprint.mybambuddy.domain.repo.AmsRepository
+import io.github.michael3dprint.mybambuddy.domain.util.formatTemperature
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -51,7 +52,7 @@ class DryingViewModel(private val ams: AmsRepository) : ViewModel() {
 
     fun startDrying(unit: AmsUnit) {
         val draft = draftFor(unit)
-        run("Drying started (${draft.tempC} °C, ${draft.hours} h)") {
+        run("Drying started (${formatTemperature(draft.tempC)}, ${draft.hours} h)") {
             ams.startDrying(unit.printerId, unit.amsId, draft.tempC, draft.hours, draft.material.substringBefore('/'))
         }
     }

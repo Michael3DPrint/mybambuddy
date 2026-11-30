@@ -25,8 +25,12 @@ import io.github.michael3dprint.mybambuddy.domain.print.PrintSource
 import io.github.michael3dprint.mybambuddy.domain.repo.PrintFileRepository
 import io.github.michael3dprint.mybambuddy.domain.repo.PrinterRepository
 import io.github.michael3dprint.mybambuddy.domain.repo.QueueRepository
+import io.github.michael3dprint.mybambuddy.ui.filament.FailingSpools
 import io.github.michael3dprint.mybambuddy.ui.filament.FakeAms
+import io.github.michael3dprint.mybambuddy.ui.filament.FakeSpools
 import io.github.michael3dprint.mybambuddy.ui.filament.testAmsUnit
+import io.github.michael3dprint.mybambuddy.ui.filament.testAmsUnitWithSpool
+import io.github.michael3dprint.mybambuddy.ui.filament.testSpool
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -166,7 +170,9 @@ class QueueJobViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun vm(queue: FakeQueue, files: FakeFiles) = QueueJobViewModel(queue, files, FakePrinters(), ams)
+    private var spools: io.github.michael3dprint.mybambuddy.domain.repo.SpoolRepository = FakeSpools(emptyList())
+
+    private fun vm(queue: FakeQueue, files: FakeFiles) = QueueJobViewModel(queue, files, FakePrinters(), ams, spools)
 
     @Test
     fun `opening a waiting job reads it fresh and starts with nothing changed`() = runTest(dispatcher) {
@@ -212,6 +218,30 @@ class QueueJobViewModelTest {
         assertEquals(JobChange(bedLevelling = TriState.OFF), queue.changes.single())
         assertEquals("Saved.", vm.state.value.message)
         assertTrue(vm.state.value.changedQueue)
+    }
+
+    @Test
+    fun `opening a job reads the spools so a slot shows its recorded spool's grams`() = runTest(dispatcher) {
+        ams.units = ApiResult.Success(listOf(testAmsUnitWithSpool))
+        spools = FakeSpools(listOf(testSpool))
+        val vm = vm(FakeQueue(waiting), FakeFiles())
+        vm.open(waiting)
+        advanceUntilIdle()
+        val s = vm.state.value
+        assertEquals(mapOf(5 to testSpool), s.spoolsById)
+        assertEquals(750, s.slots.first { it.tray == 2 }.gramsLeft)
+    }
+
+    @Test
+    fun `a failed spool read leaves the job's slots as the printer reports them`() = runTest(dispatcher) {
+        ams.units = ApiResult.Success(listOf(testAmsUnitWithSpool))
+        spools = FailingSpools()
+        val vm = vm(FakeQueue(waiting), FakeFiles())
+        vm.open(waiting)
+        advanceUntilIdle()
+        val s = vm.state.value
+        assertTrue(s.spoolsById.isEmpty())
+        assertEquals(300, s.slots.first { it.tray == 2 }.gramsLeft)
     }
 
     @Test

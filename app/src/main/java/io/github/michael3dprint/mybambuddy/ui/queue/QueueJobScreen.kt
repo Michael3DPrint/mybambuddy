@@ -101,7 +101,7 @@ fun QueueJobScreen(viewModel: QueueJobViewModel, onClose: () -> Unit) {
             }
         }
     }
-    SlicePageDialog(viewModel.slice, sliceState, state.units, state.preview)
+    SlicePageDialog(viewModel.slice, sliceState, state.units, state.spoolsById, state.preview)
     if (confirmDiscard) {
         ConfirmDialog(
             title = "Discard your changes?",

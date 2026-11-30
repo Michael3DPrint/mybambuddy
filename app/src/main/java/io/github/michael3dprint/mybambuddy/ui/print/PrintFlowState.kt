@@ -47,6 +47,8 @@ data class PrintFlowState(
     val slots: List<SlotCandidate> = emptyList(),
     /** The selected printer's AMS units, drawn with the same tiles as the Filament tab so loaded colour and type look the same. */
     val units: List<io.github.michael3dprint.mybambuddy.domain.model.AmsUnit> = emptyList(),
+    /** The inventory's spools by id, so a slot tile can show its recorded spool's grams and whether the printer differs (design 32). Empty if the read fails. */
+    val spoolsById: Map<Int, io.github.michael3dprint.mybambuddy.domain.model.Spool> = emptyMap(),
     /** The image of the plate under review (PNG or JPEG bytes), or null when the file has none or it is still loading. */
     val preview: ByteArray? = null,
     val chosen: Map<Int, SlotCandidate?> = emptyMap(),

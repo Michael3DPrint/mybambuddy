@@ -1,5 +1,7 @@
 package io.github.michael3dprint.mybambuddy.domain.policy
 
+import io.github.michael3dprint.mybambuddy.domain.model.Spool
+
 /**
  * One definition of "running low" shared by the spool list, the AMS slots and the alerts, so they can never disagree.
  * An unknown amount is never reported as low.
@@ -27,4 +29,10 @@ object LowStockPolicy {
         val threshold = (thresholdPct ?: DEFAULT_THRESHOLD_PCT).coerceIn(1, 100)
         return remainingPercent > threshold + REARM_MARGIN_PCT
     }
+
+    /**
+     * Whether a slot shows low stock: its recorded spool's own rule when there is one, as on the Spools tab and in the alerts,
+     * else [fillPercent] with the default threshold (design 32).
+     */
+    fun slotIsLow(fillPercent: Int?, linkedSpool: Spool?): Boolean = linkedSpool?.isLow ?: isLow(fillPercent)
 }

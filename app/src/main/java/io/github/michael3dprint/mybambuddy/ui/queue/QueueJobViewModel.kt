@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.michael3dprint.mybambuddy.data.api.ApiResult
+import io.github.michael3dprint.mybambuddy.data.api.dataOrEmpty
 import io.github.michael3dprint.mybambuddy.data.api.toUiErrorState
 import io.github.michael3dprint.mybambuddy.domain.model.AmsUnit
 import io.github.michael3dprint.mybambuddy.domain.model.JobOptions
@@ -11,6 +12,7 @@ import io.github.michael3dprint.mybambuddy.domain.model.PlateInfo
 import io.github.michael3dprint.mybambuddy.domain.model.PrintFile
 import io.github.michael3dprint.mybambuddy.domain.model.Printer
 import io.github.michael3dprint.mybambuddy.domain.model.QueueItem
+import io.github.michael3dprint.mybambuddy.domain.model.Spool
 import io.github.michael3dprint.mybambuddy.domain.model.StagedPrint
 import io.github.michael3dprint.mybambuddy.domain.policy.JobChange
 import io.github.michael3dprint.mybambuddy.domain.policy.JobEdit
@@ -24,6 +26,8 @@ import io.github.michael3dprint.mybambuddy.domain.repo.AmsRepository
 import io.github.michael3dprint.mybambuddy.domain.repo.PrintFileRepository
 import io.github.michael3dprint.mybambuddy.domain.repo.PrinterRepository
 import io.github.michael3dprint.mybambuddy.domain.repo.QueueRepository
+import io.github.michael3dprint.mybambuddy.domain.repo.SpoolRepository
+import io.github.michael3dprint.mybambuddy.domain.repo.spoolsByIdOrNull
 import io.github.michael3dprint.mybambuddy.domain.slicing.NoSliceMemory
 import io.github.michael3dprint.mybambuddy.domain.slicing.SliceMemoryStore
 import io.github.michael3dprint.mybambuddy.ui.print.SliceFlow
@@ -55,6 +59,8 @@ data class QueueJobState(
     val file: PrintFile? = null,
     val printers: List<Printer> = emptyList(),
     val units: List<AmsUnit> = emptyList(),
+    /** The inventory's spools by id, so a slot tile shows its recorded spool's grams and whether the printer differs (design 32). Empty if the read fails. */
+    val spoolsById: Map<Int, Spool> = emptyMap(),
     val slots: List<SlotCandidate> = emptyList(),
     val edited: JobSettings? = null,
     val chosen: Map<Int, SlotCandidate?> = emptyMap(),
@@ -90,9 +96,11 @@ class QueueJobViewModel(
     private val files: PrintFileRepository,
     private val printers: PrinterRepository,
     private val ams: AmsRepository,
+    private val spools: SpoolRepository,
     memory: SliceMemoryStore = NoSliceMemory,
 ) : ViewModel() {
     private var allUnits: List<AmsUnit> = emptyList()
+    private var spoolsById: Map<Int, Spool> = emptyMap()
     private val _state = MutableStateFlow(QueueJobState())
     val state: StateFlow<QueueJobState> = _state.asStateFlow()
 
@@ -108,14 +116,15 @@ class QueueJobViewModel(
         viewModelScope.launch {
             val fresh = (queue.getQueue() as? ApiResult.Success)?.data?.firstOrNull { it.id == item.id }
                 ?: return@launch fail("This job is no longer in the queue.")
-            val list = (printers.fetchPrinters() as? ApiResult.Success)?.data.orEmpty()
-            val units = (ams.getAms() as? ApiResult.Success)?.data.orEmpty()
+            val list = printers.fetchPrinters().dataOrEmpty()
+            val units = ams.getAms().dataOrEmpty()
             allUnits = units
+            spoolsById = spools.spoolsByIdOrNull().orEmpty()
             val file = fresh.libraryFileId?.let {
                 (files.open(it, fresh.name, createdHere = false, alsoCreated = emptyList()) as? ApiResult.Success)?.data
             }
             val settings = JobEdit.settingsOf(fresh)
-            val slots = SlotCandidates.of(units, settings.printerId)
+            val slots = SlotCandidates.of(units, settings.printerId, spoolsById)
             val plate = file?.plates?.let { p -> p.firstOrNull { it.index == settings.plateId } ?: p.firstOrNull() }
             _state.value = QueueJobState(
                 loading = false,
@@ -123,6 +132,7 @@ class QueueJobViewModel(
                 file = file,
                 printers = list,
                 units = units.filter { it.printerId == settings.printerId },
+                spoolsById = spoolsById,
                 slots = slots,
                 edited = settings,
                 chosen = JobEdit.chosenFrom(settings.amsMapping, plate?.filaments.orEmpty(), slots),
@@ -143,7 +153,7 @@ class QueueJobViewModel(
         _state.value = when (choice) {
             is JobChoice.Printer -> s.copy(
                 edited = edited.copy(printerId = choice.id, amsMapping = emptyList()),
-                slots = SlotCandidates.of(allUnits, choice.id),
+                slots = SlotCandidates.of(allUnits, choice.id, spoolsById),
                 units = allUnits.filter { it.printerId == choice.id },
                 chosen = emptyMap(),
             )
@@ -276,11 +286,12 @@ class QueueJobViewModel(
         private val files: PrintFileRepository,
         private val printers: PrinterRepository,
         private val ams: AmsRepository,
+        private val spools: SpoolRepository,
         private val memory: SliceMemoryStore,
     ) : ViewModelProvider.Factory {
         // Safe: this factory is only asked for the one ViewModel class it builds.
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = QueueJobViewModel(queue, files, printers, ams, memory) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = QueueJobViewModel(queue, files, printers, ams, spools, memory) as T
     }
 
     private companion object {

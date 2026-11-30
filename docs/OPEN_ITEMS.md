@@ -6,7 +6,9 @@ The rules and the environment are in `AGENTS.md` and `docs/ENGINEERING_STANDARDS
 
 | ID | Item | Who | Priority |
 |---|---|---|---|
-| OI-60 | Repository hardening that is left | agent and owner | medium |
+| OI-63 | Barcode scanner | agent | high |
+| OI-64 | Barcode product index and remembered barcodes | agent | high |
+| OI-65 | Filament preset for barcode spools | agent | medium |
 | OI-59 | Setup help: printer scan and remaining Help links | agent | medium |
 | OI-53 | Print flow follow-ups | agent | low |
 | OI-22 | UI findings and the user-facing text policy | agent and owner | medium |
@@ -21,11 +23,38 @@ The rules and the environment are in `AGENTS.md` and `docs/ENGINEERING_STANDARDS
 | OI-21 | Instant alerts | owner | low |
 | OI-43 | Spool QR labels (parked) | none | low |
 
-## OI-60 Repository hardening
+## OI-63 Barcode scanner
 
-The public repository has CI, branch protection, secret scanning with push protection, Dependabot alerts and private vulnerability reporting.
-Left: confirm that CodeQL code scanning finds the Kotlin sources and runs, delete the old public slicer repository (needs the `delete_repo` permission), and uninstall the old `com.example.mybambuddy` app from the phone.
-Done when those three are done.
+Design 50 is written and not built.
+Left: the three-way scan result, the format list, auto-zoom, the manifest declaration for the scanner module, the failure message with its Help page, and the tests in the design.
+Not verified: that the owner's missed scans came from the scanner, and how the scanner behaves on a device.
+Done when the design is built, `./gradlew :app:check` passes, and the owner has scanned a spool on a device.
+
+## OI-64 Barcode product index and remembered barcodes
+
+Design 51 is written and not built.
+Build it after OI-63.
+Left:
+
+- the bundled copy and its parser;
+- the daily refresh with its Settings switch and `docs/API_MAP.md` rows;
+- the variant-file fetch;
+- the remembered-barcode store and the resolver order;
+- the barcode argument on `openAdd` and `createSpool`;
+- the third-party notice for the dataset;
+- the tests in the design.
+Decision for the owner: whether the refresh is on by default or asks first.
+Later, only on request: a way to forget a remembered barcode, and contributing missing barcodes to the dataset, which the owner does outside the app.
+Not verified: whether Bambuddy matches the subtype the index produces, how long the first parse takes on a phone, and a real scan of the owner's spool.
+Done when the design is built, `./gradlew :app:check` passes, and the owner has scanned a spool on a device.
+
+## OI-65 Filament preset for barcode spools
+
+Design 52 is written and not built.
+Build it after OI-64.
+Left: the preset rule, the three preset reads with `docs/API_MAP.md` rows, the preset pair on the spool create request, the form line, and the tests in the design.
+Not verified: the shapes of the three preset reads on the owner's server, and a real slot load with a barcode spool.
+Done when the design is built, `./gradlew :app:check` passes, and the owner has loaded a barcode spool into a slot.
 
 ## OI-59 Setup help
 

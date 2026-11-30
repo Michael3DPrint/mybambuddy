@@ -17,7 +17,7 @@ ui/settings/  SettingsScreen (SettingsScreen, SettingsContent: scroll and sectio
               TailscaleNoteCard, ConnectionSection, PollingSection, AppearanceSection
 ui/common/    StateChip, EmptyState
 data/api/     ApiClient (the object only)
-              ResponseAdapters, PrinterAdapters, HmsErrorDtoAdapter (the Moshi adapters)
+              ResponseAdapters.kt, PrinterAdapters.kt, HmsErrorDtoAdapter (the Moshi adapters)
 ```
 
 ## Decisions

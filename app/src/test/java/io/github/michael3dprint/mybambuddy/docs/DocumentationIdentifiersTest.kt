@@ -1,34 +1,53 @@
 package io.github.michael3dprint.mybambuddy.docs
 
+import io.github.michael3dprint.mybambuddy.standards.ConsistencyRules
 import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Keeps the design documents honest: every CamelCase name written in backticks in the markdown files under
- * `docs/design` and in `docs/ENGINEERING_STANDARDS.md` must be declared somewhere in the code, or be listed in `docs/doc-identifier-allowlist.txt` with a
- * reason. The reverse also holds: a name on the list that now exists in the code must come off it, so the list cannot go stale.
+ * Keeps the documents honest (design 53): every CamelCase name in backticks or in a `text` diagram, in `docs/design`,
+ * `docs/ENGINEERING_STANDARDS.md` and `docs/OPEN_ITEMS.md`, must be declared or imported by the Kotlin code, appear in a build or resource
+ * file, or be listed in `docs/doc-identifier-allowlist.txt` with a reason. A word in a comment does not count. A file name written in
+ * backticks (`Name.kt`) must exist. A name on the list that now exists in the code must come off it, so the list cannot go stale.
  * Gradle runs unit tests from the `app/` directory, so the documents are one level up.
  */
 class DocumentationIdentifiersTest {
     private val root = File("..").canonicalFile
-    private val nameInBackticks = Regex("`([A-Z][a-z0-9]+(?:[A-Z][A-Za-z0-9]*)+)(?:\\(\\))?`")
     private val word = Regex("[A-Za-z_][A-Za-z0-9_]*")
 
+    private val kotlinFiles by lazy { File(root, "app/src").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
+
+    /** Declared or imported Kotlin names, plus words in build and resource files, which declare names Kotlin does not. */
     private fun codeWords(): Set<String> {
-        val sources = File(root, "app/src").walkTopDown().filter { it.isFile && it.extension in setOf("kt", "kts", "xml") }.toList() +
+        val other = File(root, "app/src").walkTopDown().filter { it.isFile && it.extension == "xml" }.toList() +
             listOfNotNull(File(root, "app/build.gradle.kts"), File(root, "gradle/libs.versions.toml")).filter { it.exists() }
-        return sources.flatMap { word.findAll(it.readText()).map { m -> m.value }.toList() }.toSet()
+        return kotlinFiles.flatMap { ConsistencyRules.declaredNames(it.readText()) }.toSet() +
+            other.flatMap { word.findAll(it.readText()).map { m -> m.value }.toList() }.toSet()
+    }
+
+    private val documents by lazy {
+        (
+            File(root, "docs/design").listFiles { f -> f.extension == "md" }.orEmpty().toList() +
+                File(root, "docs/ENGINEERING_STANDARDS.md") + File(root, "docs/OPEN_ITEMS.md")
+            ).filter { it.exists() }
     }
 
     private fun documentedNames(): Map<String, Set<String>> {
-        val docs = File(root, "docs/design").listFiles { f -> f.extension == "md" }.orEmpty().toList() +
-            File(root, "docs/ENGINEERING_STANDARDS.md")
         val found = mutableMapOf<String, MutableSet<String>>()
-        docs.filter { it.exists() }.forEach { doc ->
-            nameInBackticks.findAll(doc.readText()).forEach { found.getOrPut(it.groupValues[1]) { mutableSetOf() } += doc.name }
+        documents.forEach { doc ->
+            ConsistencyRules.documentNames(doc.readText()).forEach { found.getOrPut(it) { mutableSetOf() } += doc.name }
         }
         return found
+    }
+
+    @Test
+    fun `every file name written in a document exists`() {
+        val files = kotlinFiles.map { it.nameWithoutExtension }.toSet()
+        val missing = documents.flatMap { doc ->
+            ConsistencyRules.documentFiles(doc.readText()).filter { it !in files }.map { "$it.kt in ${doc.name}" }
+        }
+        assertTrue("Documents name Kotlin files that do not exist: $missing", missing.isEmpty())
     }
 
     private fun allowlist(): Set<String> = File(root, "docs/doc-identifier-allowlist.txt").readLines()

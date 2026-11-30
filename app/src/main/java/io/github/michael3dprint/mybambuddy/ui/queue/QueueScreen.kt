@@ -45,6 +45,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.michael3dprint.mybambuddy.R
 import io.github.michael3dprint.mybambuddy.domain.model.QueueItem
 import io.github.michael3dprint.mybambuddy.domain.model.QueueStatus
+import io.github.michael3dprint.mybambuddy.domain.policy.StatusWords
 import io.github.michael3dprint.mybambuddy.domain.repo.QueueRepository
 import io.github.michael3dprint.mybambuddy.ui.common.ConfirmDialog
 import io.github.michael3dprint.mybambuddy.ui.common.EmptyState
@@ -258,12 +259,12 @@ private fun QueueList(
 /** The status line of a job in words, such as "Waiting · #1". */
 internal fun statusLabel(job: QueueItem): String = when (job.status) {
     QueueStatus.PENDING -> "Waiting · #${job.position}"
-    QueueStatus.PRINTING -> "Printing"
-    QueueStatus.COMPLETED -> "Completed"
-    QueueStatus.FAILED -> "Failed"
-    QueueStatus.SKIPPED -> "Skipped"
-    QueueStatus.CANCELLED -> "Cancelled"
-    QueueStatus.UNKNOWN -> "Unknown"
+    QueueStatus.PRINTING -> StatusWords.PRINTING
+    QueueStatus.COMPLETED -> StatusWords.COMPLETED
+    QueueStatus.FAILED -> StatusWords.FAILED
+    QueueStatus.SKIPPED -> StatusWords.SKIPPED
+    QueueStatus.CANCELLED -> StatusWords.CANCELLED
+    QueueStatus.UNKNOWN -> StatusWords.UNKNOWN
 }
 
 /** Space kept under the last card for the Print a file button and the system navigation bar. */

@@ -1,6 +1,7 @@
 package io.github.michael3dprint.mybambuddy.domain.alerts
 
 import io.github.michael3dprint.mybambuddy.data.api.ApiResult
+import io.github.michael3dprint.mybambuddy.data.api.dataOrEmpty
 import io.github.michael3dprint.mybambuddy.domain.model.DueState
 import io.github.michael3dprint.mybambuddy.domain.repo.MaintenanceRepository
 import io.github.michael3dprint.mybambuddy.domain.repo.PrinterRepository
@@ -51,14 +52,14 @@ class AlertRunner(
         if (printerResult is ApiResult.Error && spoolResult is ApiResult.Error && maintenanceResult is ApiResult.Error) return 0
 
         val observation = Observation(
-            printers = (printerResult as? ApiResult.Success)?.data.orEmpty().mapNotNull { p ->
+            printers = printerResult.dataOrEmpty().mapNotNull { p ->
                 val id = p.id.toIntOrNull() ?: return@mapNotNull null
                 PrinterObservation(id, p.name, p.state, p.hmsErrors.map { it.fullCode.ifBlank { it.code } }.toSet())
             },
-            spools = (spoolResult as? ApiResult.Success)?.data.orEmpty().map {
+            spools = spoolResult.dataOrEmpty().map {
                 SpoolObservation(it.id, it.title, it.remainingPercent, it.lowStockPct)
             },
-            due = (maintenanceResult as? ApiResult.Success)?.data.orEmpty().flatMap { printer ->
+            due = maintenanceResult.dataOrEmpty().flatMap { printer ->
                 printer.items.filter { it.dueState == DueState.DUE }
                     .map { DueObservation(it.id, printer.printerId, "${printer.printerName}: ${it.name}") }
             },

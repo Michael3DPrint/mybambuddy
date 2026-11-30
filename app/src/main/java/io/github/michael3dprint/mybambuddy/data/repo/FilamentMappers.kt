@@ -4,6 +4,7 @@ import io.github.michael3dprint.mybambuddy.data.api.dto.ExternalFilamentDto
 import io.github.michael3dprint.mybambuddy.data.api.dto.InventorySpoolDto
 import io.github.michael3dprint.mybambuddy.domain.model.CatalogFilament
 import io.github.michael3dprint.mybambuddy.domain.model.Spool
+import io.github.michael3dprint.mybambuddy.domain.policy.TagIds
 
 /** Maps an inventory row to a [Spool]; a row without an id gives null. */
 internal fun InventorySpoolDto.toSpool(): Spool? {
@@ -20,7 +21,7 @@ internal fun InventorySpoolDto.toSpool(): Spool? {
         tagUid = tagUid ?: trayUuid,
         location = storageLocation,
         lowStockPct = lowStockThresholdPct,
-        trayUuid = trayUuid.orEmpty().filter { it.isLetterOrDigit() }.uppercase(),
+        trayUuid = TagIds.clean(trayUuid),
         coreWeightGrams = coreWeight,
     )
 }

@@ -153,7 +153,7 @@ class SectionStatusTest {
     @Test
     fun `an AMS unit shows drying, an error, or its humidity`() {
         assertEquals(st(StatusLevel.OK, "Humidity 24 %"), SectionStatuses.ams(unit(DryPhase.OFF)))
-        assertEquals(st(StatusLevel.OK, "Drying, 2 h 5 m left"), SectionStatuses.ams(unit(DryPhase.DRYING, minutes = 125)))
+        assertEquals(st(StatusLevel.OK, "Drying, 2h 5m left"), SectionStatuses.ams(unit(DryPhase.DRYING, minutes = 125)))
         assertEquals(st(StatusLevel.ERROR, "Drying error"), SectionStatuses.ams(unit(DryPhase.ERROR)))
         assertEquals(st(StatusLevel.NEUTRAL, "Humidity not reported"), SectionStatuses.ams(unit(DryPhase.OFF, humidity = null)))
         assertEquals(StatusLevel.OK, SectionStatuses.ams(unit(DryPhase.COOLING)).level)

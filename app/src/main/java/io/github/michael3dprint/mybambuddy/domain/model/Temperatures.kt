@@ -1,5 +1,7 @@
 package io.github.michael3dprint.mybambuddy.domain.model
 
+import io.github.michael3dprint.mybambuddy.domain.util.formatTemperature
+
 /**
  * Nozzle, bed and chamber temperatures in degrees Celsius, with the nozzle and bed targets. Null means the printer did not report
  * it.
@@ -12,11 +14,11 @@ data class Temperatures(
     val bedTarget: Float? = null,
 ) {
     val formattedNozzle: String
-        get() = nozzle?.let { "${it.toInt()}°C" } ?: "--°C"
+        get() = formatTemperature(nozzle)
 
     val formattedBed: String
-        get() = bed?.let { "${it.toInt()}°C" } ?: "--°C"
+        get() = formatTemperature(bed)
 
     val formattedChamber: String
-        get() = chamber?.let { "${it.toInt()}°C" } ?: "--°C"
+        get() = formatTemperature(chamber)
 }

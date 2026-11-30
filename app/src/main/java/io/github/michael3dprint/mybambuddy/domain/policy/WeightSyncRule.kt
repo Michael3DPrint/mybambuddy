@@ -28,13 +28,12 @@ sealed interface WeightSyncPlan {
  * tray UUID the slot reports, never by guesswork, and anything unclear is refused with a reason.
  */
 object WeightSyncRule {
-    private const val UUID_LENGTH = 32
 
     /** The plan for [tray], given every inventory spool, whether the inventory takes weight updates, and whether the printer is printing. */
     fun plan(tray: AmsTray, spools: List<Spool>, canWeigh: Boolean, printerBusy: Boolean): WeightSyncPlan {
         val percent = tray.remainPercent
         val refusal = when {
-            !isBambuUuid(tray.trayUuid) -> "Only a Bambu spool read by the AMS reports its own amount."
+            !TagIds.isBambuTrayUuid(tray.trayUuid) -> "Only a Bambu spool read by the AMS reports its own amount."
             percent == null || percent <= 0 -> "The printer isn't reporting an amount for this spool."
             !canWeigh -> "Updating the inventory needs Spoolman. Bambuddy's built-in inventory keeps itself up to date."
             printerBusy -> "The printer is printing, so the amount is still changing. Try again when it's done."
@@ -71,8 +70,6 @@ object WeightSyncRule {
             WeightSyncPlan.Ready(spool, percent, spool.remainingGrams, newRemaining, (newRemaining + core).toDouble())
         }
     }
-
-    private fun isBambuUuid(value: String): Boolean = value.length == UUID_LENGTH && value.any { it != '0' }
 }
 
 private const val PERCENT = 100

@@ -10,6 +10,7 @@ import io.github.michael3dprint.mybambuddy.domain.model.Spool
 import io.github.michael3dprint.mybambuddy.domain.policy.WeightSyncPlan
 import io.github.michael3dprint.mybambuddy.domain.policy.WeightSyncRule
 import io.github.michael3dprint.mybambuddy.domain.repo.SpoolRepository
+import io.github.michael3dprint.mybambuddy.domain.util.formatGramsLeft
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -55,7 +56,7 @@ class SlotWeightSyncViewModel(private val spools: SpoolRepository) : ViewModel()
         viewModelScope.launch {
             when (val result = spools.updateWeight(plan.spool.id, plan.grossGrams)) {
                 is ApiResult.Success -> {
-                    _messages.emit("Updated ${plan.spool.title}: about ${plan.newRemainingGrams} g left.")
+                    _messages.emit("Updated ${plan.spool.title}: ${formatGramsLeft(plan.newRemainingGrams, approximate = true)}.")
                     _changed.emit(Unit)
                 }
                 is ApiResult.Error -> _messages.emit(result.toUiErrorState(aboutPrinter = false).message)

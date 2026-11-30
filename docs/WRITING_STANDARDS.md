@@ -102,8 +102,10 @@ Use these sections, in this order, and omit any that do not apply:
 1. `# NN: Title`, then the summary paragraph (rule 1).
 2. `## Decisions`: each decision and its reason, one bullet each.
 3. `## Design`: the wireframe (`text` fence), the flow including error and empty paths, and the data flow from screen to storage or API, traced against the code (rule 8).
+   Add a `| Fact | Source | Formatter |` table for every fact the screens show, and name the other screens that show the same fact; a design that shows none says "Facts shown: none" and why (design 53).
 4. `## Behavior`: rules, limits and edge cases that a maintainer must know.
 5. `## Tests`: what unit tests cover and what only a device can show.
+   Add a "Live check:" line: which read-only requests were compared with the owner's server and what matched, or why none applies, with no address or key (design 53).
 6. `## Open work`: a link to the open item in `OPEN_ITEMS.md`, only if the feature is not finished.
 
 Keep a design short enough to read in a few minutes.
@@ -121,6 +123,10 @@ Then remove the file, its row in the document map in `docs/PROJECT_OVERVIEW.md`,
 - When a review finds a recurring problem in documents, add a specific rule here with an example.
   Do not add vague advice such as "write concisely".
 - After you edit this file, start a new conversation so agents pick up the change.
-- The build checks part of this: the Markdown format rules in the Formatting section, backticked class names that must exist in the code, no line citations or test counts, and every design and guide in the document map.
+- The build checks part of this:
+  - the Markdown format rules in the Formatting section;
+  - class names in backticks and in diagrams that the code must declare, and file names that must exist;
+  - no line citations or test counts, and every design and guide in the document map.
+- From design 53 on, the build also checks the Facts shown table, that one fact has one formatter across designs, and the Live check line.
   Run `./gradlew :app:check`.
   Diagram accuracy and the summary paragraph are checked in review.

@@ -22,8 +22,10 @@ import io.github.michael3dprint.mybambuddy.domain.model.PrinterTool
 import io.github.michael3dprint.mybambuddy.domain.model.SlotLoadResult
 import io.github.michael3dprint.mybambuddy.domain.nfc.TagText
 import io.github.michael3dprint.mybambuddy.domain.policy.SlotLoadPolicy
+import io.github.michael3dprint.mybambuddy.domain.policy.TagIds
 import io.github.michael3dprint.mybambuddy.domain.repo.AmsRepository
 import io.github.michael3dprint.mybambuddy.domain.repo.PrinterToolGate
+import io.github.michael3dprint.mybambuddy.domain.util.formatTemperature
 
 /**
  * AMS overview, slot assignment and drying over Bambuddy. Assignments are refused before any request when the preflight finds a
@@ -122,7 +124,7 @@ class AmsRepositoryImpl(
             remainPercent = remain?.takeIf { it in 0..100 },
             loadedSpoolId = loadedSpoolFor(trayId),
             hasRfidTag = isRfidTag(tagUid, trayUuid),
-            trayUuid = trayUuid.orEmpty().filter { it.isLetterOrDigit() }.uppercase(),
+            trayUuid = TagIds.clean(trayUuid),
         )
     }
 
@@ -172,7 +174,7 @@ class AmsRepositoryImpl(
 
     override suspend fun startDrying(printerId: Int, amsId: Int, tempC: Int, hours: Int, filament: String): ApiResult<Unit> {
         // The server enforces the same limits; checking here avoids a pointless request.
-        if (tempC !in 45..85) return refused("Temperature must be 45-85 °C")
+        if (tempC !in 45..85) return refused("Temperature must be ${formatTemperature(45)} to ${formatTemperature(85)}")
         if (hours !in 1..24) return refused("Duration must be 1-24 hours")
         gate.refusal(printerId.toString(), PrinterTool.DRYING)?.let { return refused(it) }
         return safeUnitCall { api.startDrying(printerId.toString(), amsId, tempC, hours, filament) }

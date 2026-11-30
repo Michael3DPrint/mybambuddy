@@ -15,6 +15,10 @@ import io.github.michael3dprint.mybambuddy.domain.util.calculateEstimatedFinishT
 import io.github.michael3dprint.mybambuddy.domain.util.formatRemainingTime
 import io.github.michael3dprint.mybambuddy.util.PrintDeckLogger
 
+/** The time-left text and the finish time for [seconds] left; the finish is "--" when nothing is left. */
+private fun timeTexts(seconds: Long): Pair<String, String> =
+    formatRemainingTime(seconds) to if (seconds > 0) calculateEstimatedFinishTime(seconds) else "--"
+
 /** Maps one HMS error; a null input gives an empty [HmsStatus]. */
 fun mapToHmsStatus(dto: HmsErrorDto?): HmsStatus {
     if (dto == null) return HmsStatus()
@@ -56,6 +60,7 @@ fun mapToPrintStatus(statusDto: PrinterStatusDto?): PrintStatus {
         val rawProgress = statusDto.progress ?: 0f
         val progress = rawProgress.toInt().coerceIn(0, 100)
         val remainingTimeSec = statusDto.effectiveRemainingTimeSeconds ?: 0L
+        val (timeLeft, finish) = timeTexts(remainingTimeSec)
         val currentLayer = statusDto.effectiveCurrentLayer ?: 0
         val totalLayers = statusDto.totalLayers ?: 0
         val temps = mapToTemperatures(statusDto.temperatures)
@@ -65,8 +70,8 @@ fun mapToPrintStatus(statusDto: PrinterStatusDto?): PrintStatus {
             state = state,
             progress = progress,
             remainingTimeSeconds = remainingTimeSec,
-            remainingTimeFormatted = if (remainingTimeSec > 0) formatRemainingTime(remainingTimeSec) else "0m left",
-            estimatedFinishTime = if (remainingTimeSec > 0) calculateEstimatedFinishTime(remainingTimeSec) else "--",
+            remainingTimeFormatted = timeLeft,
+            estimatedFinishTime = finish,
             currentLayer = currentLayer,
             totalLayers = totalLayers,
             temperatures = temps,
@@ -105,6 +110,7 @@ fun mapToPrinter(printerDto: PrinterDto, statusDto: PrinterStatusDto? = null, ba
         ?: printerDto.effectiveRemainingTimeSeconds
         ?: printerDto.status?.effectiveRemainingTimeSeconds
         ?: 0L
+    val (timeLeft, finish) = timeTexts(remainingTimeSec)
 
     val currentLayer = statusDto?.effectiveCurrentLayer
         ?: printerDto.currentLayer
@@ -152,8 +158,8 @@ fun mapToPrinter(printerDto: PrinterDto, statusDto: PrinterStatusDto? = null, ba
         state = state,
         progress = progress,
         remainingTimeSeconds = remainingTimeSec,
-        remainingTimeFormatted = if (remainingTimeSec > 0) formatRemainingTime(remainingTimeSec) else "0m left",
-        estimatedFinishTime = if (remainingTimeSec > 0) calculateEstimatedFinishTime(remainingTimeSec) else "--",
+        remainingTimeFormatted = timeLeft,
+        estimatedFinishTime = finish,
         currentLayer = currentLayer,
         totalLayers = totalLayers,
         hasHmsWarning = hasHmsWarning,

@@ -3,7 +3,7 @@ package io.github.michael3dprint.mybambuddy.ui.filament
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import io.github.michael3dprint.mybambuddy.data.api.ApiResult
+import io.github.michael3dprint.mybambuddy.data.api.dataOrEmpty
 import io.github.michael3dprint.mybambuddy.domain.model.Spool
 import io.github.michael3dprint.mybambuddy.domain.nfc.NfcGateway
 import io.github.michael3dprint.mybambuddy.domain.repo.SpoolRepository
@@ -63,7 +63,7 @@ class SlotNfcScanViewModel(private val gateway: NfcGateway, private val spools: 
         gateway.setListening(true)
         listenJob = viewModelScope.launch {
             gateway.tags.collect { tag ->
-                val known = (spools.getSpools() as? ApiResult.Success)?.data.orEmpty()
+                val known = spools.getSpools().dataOrEmpty()
                 val spool = known.firstOrNull { it.tagUid.equals(tag.uidHex, ignoreCase = true) }
                 gateway.setListening(false)
                 if (spool == null) {

@@ -25,3 +25,6 @@ interface SpoolRepository {
     /** Which prints used this spool, newest first. */
     suspend fun getUsage(spoolId: Int): ApiResult<List<UsageEntry>>
 }
+
+/** The inventory's spools by id, or null when the read fails, so a screen can keep what it showed before. */
+suspend fun SpoolRepository.spoolsByIdOrNull(): Map<Int, Spool>? = (getSpools() as? ApiResult.Success)?.data?.associateBy { it.id }

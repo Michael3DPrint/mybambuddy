@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SyncProblem
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +50,7 @@ import io.github.michael3dprint.mybambuddy.domain.model.PrinterTool
 import io.github.michael3dprint.mybambuddy.domain.model.Spool
 import io.github.michael3dprint.mybambuddy.domain.policy.LowStockPolicy
 import io.github.michael3dprint.mybambuddy.domain.policy.SlotFillRule
+import io.github.michael3dprint.mybambuddy.domain.policy.SlotMismatchRule
 import io.github.michael3dprint.mybambuddy.domain.policy.SlotSpeech
 import io.github.michael3dprint.mybambuddy.domain.policy.ToolAvailability
 import io.github.michael3dprint.mybambuddy.domain.policy.barStops
@@ -111,9 +114,10 @@ fun AmsSlotRow(
 @Composable
 private fun SlotTile(unitName: String, tray: AmsTray, linkedSpool: Spool?, modifier: Modifier, selected: Boolean, onClick: () -> Unit) {
     val fill = SlotFillRule.estimate(tray, linkedSpool)
-    val low = fill?.let { LowStockPolicy.isLow(it.percent) } == true
+    val low = !tray.isEmpty && LowStockPolicy.slotIsLow(fill?.percent, linkedSpool?.takeIf { it.id == tray.loadedSpoolId })
     val color = if (tray.isEmpty) null else parseHexColor(tray.colorHex)
-    val spoken = SlotSpeech.describe(unitName, tray, fill, low)
+    val differs = SlotMismatchRule.check(tray, linkedSpool).isNotEmpty()
+    val spoken = SlotSpeech.describe(unitName, tray, fill, low, differs, inUse = tray.loadedSpoolId != null)
     Surface(
         onClick = onClick,
         // One button for a screen reader with one description; the swatch, text and bar inside are not read separately (design 34).
@@ -139,12 +143,24 @@ private fun SlotTile(unitName: String, tray: AmsTray, linkedSpool: Spool?, modif
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(TILE_LINE_GAP),
         ) {
-            Text(
-                tray.material.ifBlank { stringResource(R.string.printer_slot_empty) },
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = nameMaxLines(),
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    tray.material.ifBlank { stringResource(R.string.printer_slot_empty) },
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = nameMaxLines(),
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                // The tile is read as one button, so this icon has no description of its own; the spoken text above carries it (design 32).
+                if (differs) {
+                    Icon(
+                        Icons.Default.SyncProblem,
+                        contentDescription = null,
+                        modifier = Modifier.size(12.dp),
+                        tint = MaterialTheme.colorScheme.tertiary,
+                    )
+                }
+            }
             Box(
                 Modifier.size(SWATCH_SIZE).clip(CircleShape).background(color ?: Color.Transparent)
                     .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
@@ -186,6 +202,14 @@ private fun SlotTile(unitName: String, tray: AmsTray, linkedSpool: Spool?, modif
                         contentDescription = null,
                         modifier = Modifier.size(12.dp),
                         tint = MaterialTheme.colorScheme.error,
+                    )
+                }
+                if (tray.loadedSpoolId != null) {
+                    Icon(
+                        Icons.Default.Inventory2,
+                        contentDescription = null,
+                        modifier = Modifier.size(12.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Text(

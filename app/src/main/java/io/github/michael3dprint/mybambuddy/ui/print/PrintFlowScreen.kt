@@ -87,7 +87,7 @@ fun PrintFlowScreen(viewModel: PrintFlowViewModel, onClose: () -> Unit) {
             ) { padding ->
                 Column(Modifier.padding(padding).padding(Dimens.Space.l).verticalScroll(rememberScrollState())) {
                     if (sliceOpen) {
-                        SlicePageContent(sliceState, sliceTab, state.units, state.preview, viewModel.slice::choose)
+                        SlicePageContent(sliceState, sliceTab, state.units, state.spoolsById, state.preview, viewModel.slice::choose)
                     } else {
                         when (state.step) {
                             PrintStep.SOURCE ->

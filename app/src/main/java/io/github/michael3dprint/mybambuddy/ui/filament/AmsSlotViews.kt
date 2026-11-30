@@ -46,7 +46,9 @@ import io.github.michael3dprint.mybambuddy.domain.model.PrinterTool
 import io.github.michael3dprint.mybambuddy.domain.model.Spool
 import io.github.michael3dprint.mybambuddy.domain.policy.AmsTrayAddress
 import io.github.michael3dprint.mybambuddy.domain.policy.SlotFillRule
+import io.github.michael3dprint.mybambuddy.domain.policy.TagIds
 import io.github.michael3dprint.mybambuddy.domain.policy.ToolAvailability
+import io.github.michael3dprint.mybambuddy.domain.util.formatGramsLeft
 import io.github.michael3dprint.mybambuddy.ui.common.ConfirmDialog
 import io.github.michael3dprint.mybambuddy.ui.common.EmptyState
 import io.github.michael3dprint.mybambuddy.ui.common.Heading
@@ -145,6 +147,7 @@ private fun SlotSheet(
     ) {
         item { Heading("${slot.unit.name} · Slot ${slot.trayId + 1}", style = MaterialTheme.typography.titleLarge) }
         item { CurrentFilament(tray, tray?.loadedSpoolId?.let(spoolsById::get)) }
+        item { SlotMismatchNote(tray, tray?.loadedSpoolId?.let(spoolsById::get)) }
         item { SectionLabel("On the printer") }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.Space.s)) {
@@ -201,7 +204,7 @@ private fun SlotSheet(
             item { Text("No spool matches \"$query\".", style = MaterialTheme.typography.bodyMedium) }
         }
         items(shown, key = { it.id }) { spool -> SpoolRow(spool, elsewhere[spool.id], onClick = { onPick(spool) }) }
-        if (tray?.trayUuid?.isNotBlank() == true) {
+        if (tray != null && TagIds.isBambuTrayUuid(tray.trayUuid)) {
             item {
                 Column(Modifier.padding(top = Dimens.Space.m)) {
                     OutlinedButton(onClick = onUpdateFromPrinter, modifier = Modifier.fillMaxWidth()) {
@@ -252,7 +255,13 @@ private fun CurrentFilament(tray: AmsTray?, linked: Spool?) {
             ) {
                 "Empty slot"
             } else {
-                listOfNotNull(tray.label, linked?.let { "spool: ${it.title}" }, fill?.let { "~${it.grams} g left" }).joinToString(" · ")
+                listOfNotNull(
+                    tray.label,
+                    linked?.let {
+                        "spool: ${it.title}"
+                    },
+                    fill?.let { formatGramsLeft(it.grams, approximate = true) },
+                ).joinToString(" · ")
             },
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -270,7 +279,7 @@ private fun SpoolRow(spool: Spool, loadedIn: String?, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(spool.title, maxLines = nameMaxLines(), overflow = TextOverflow.Ellipsis)
             Spoken(
-                listOfNotNull("${spool.remainingGrams} g left", spool.colorName.takeIf { it.isNotBlank() }).joinToString(" · "),
+                listOfNotNull(formatGramsLeft(spool.remainingGrams), spool.colorName.takeIf { it.isNotBlank() }).joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -317,7 +326,7 @@ private fun SyncConfirmation(sync: SlotWeightSyncViewModel, onConfirmed: () -> U
             onCancel = sync::cancel,
         ) {
             Text(
-                "${plan.spool.title}: your inventory says about ${plan.currentRemainingGrams} g left. " +
+                "${plan.spool.title}: your inventory says ${formatGramsLeft(plan.currentRemainingGrams, approximate = true)}. " +
                     "The printer reports ${plan.percent}%, about ${plan.newRemainingGrams} g. " +
                     "The inventory will be set to about ${plan.newRemainingGrams} g. " +
                     "The printer's percent is coarse (roughly 10 g steps on a 1 kg spool).",

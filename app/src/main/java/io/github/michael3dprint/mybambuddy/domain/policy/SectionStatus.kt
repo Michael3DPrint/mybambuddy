@@ -6,6 +6,7 @@ import io.github.michael3dprint.mybambuddy.domain.model.PrinterReadiness
 import io.github.michael3dprint.mybambuddy.domain.model.PrinterState
 import io.github.michael3dprint.mybambuddy.domain.model.SlicingReadiness
 import io.github.michael3dprint.mybambuddy.domain.model.ToolingMode
+import io.github.michael3dprint.mybambuddy.domain.util.formatRemainingTime
 
 /** How a Tools section is doing. Each level has its own icon shape as well as a colour, so it never relies on colour alone. */
 enum class StatusLevel {
@@ -121,7 +122,7 @@ object SectionStatuses {
         io.github.michael3dprint.mybambuddy.domain.model.DryPhase.DRYING ->
             SectionStatus(
                 StatusLevel.OK,
-                "Drying, ${unit.dryMinutesLeft / MINUTES_PER_HOUR} h ${unit.dryMinutesLeft % MINUTES_PER_HOUR} m left",
+                "Drying, ${formatRemainingTime(unit.dryMinutesLeft * 60L)}",
             )
         io.github.michael3dprint.mybambuddy.domain.model.DryPhase.CHECKING -> SectionStatus(StatusLevel.OK, "Checking before drying")
         io.github.michael3dprint.mybambuddy.domain.model.DryPhase.COOLING -> SectionStatus(StatusLevel.OK, "Cooling down")
@@ -130,8 +131,6 @@ object SectionStatuses {
             unit.humidityLevel?.let { SectionStatus(StatusLevel.OK, "Humidity $it %") }
                 ?: SectionStatus(StatusLevel.NEUTRAL, "Humidity not reported")
     }
-
-    private const val MINUTES_PER_HOUR = 60
 
     /** Maintenance: good when nothing is due or coming due, otherwise how many are due and how many soon. */
     fun maintenance(due: Int, soon: Int): SectionStatus = when {

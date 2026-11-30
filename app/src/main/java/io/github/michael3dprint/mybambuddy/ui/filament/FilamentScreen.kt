@@ -58,7 +58,12 @@ import androidx.lifecycle.repeatOnLifecycle
 import io.github.michael3dprint.mybambuddy.R
 import io.github.michael3dprint.mybambuddy.domain.barcode.BarcodeOutcome
 import io.github.michael3dprint.mybambuddy.domain.model.Spool
+import io.github.michael3dprint.mybambuddy.domain.policy.ColorHex
+import io.github.michael3dprint.mybambuddy.domain.policy.SlotDifference
+import io.github.michael3dprint.mybambuddy.domain.policy.SlotMismatchRule
+import io.github.michael3dprint.mybambuddy.domain.policy.SlotMismatchText
 import io.github.michael3dprint.mybambuddy.domain.policy.SpoolLocations
+import io.github.michael3dprint.mybambuddy.domain.util.formatGramsLeft
 import io.github.michael3dprint.mybambuddy.ui.common.AppTabRow
 import io.github.michael3dprint.mybambuddy.ui.common.ErrorNotice
 import io.github.michael3dprint.mybambuddy.ui.common.Heading
@@ -148,7 +153,12 @@ fun FilamentScreen(
     }
     // The Spools list shows where each spool is loaded, so the AMS list is read once when that section opens (design 49).
     val amsState by amsViewModel.state.collectAsStateWithLifecycle()
+    val spoolsById by amsViewModel.spoolsById.collectAsStateWithLifecycle()
     val locations = remember(amsState) { SpoolLocations.of((amsState as? AmsListState.Success)?.units.orEmpty()) }
+    val mismatched =
+        remember(amsState, spoolsById) {
+            SlotMismatchRule.mismatchesBySpool((amsState as? AmsListState.Success)?.units.orEmpty(), spoolsById)
+        }
     LaunchedEffect(section) { if (section == 0) amsViewModel.refresh() }
     // AMS humidity and drying change while you watch: refresh every 10 s, only while this section is visible.
     LaunchedEffect(section, lifecycleOwner) {
@@ -219,7 +229,14 @@ fun FilamentScreen(
                                 contentPadding = PaddingValues(Dimens.Space.l),
                                 verticalArrangement = Arrangement.spacedBy(Dimens.Space.m),
                                 modifier = Modifier.fillMaxSize(),
-                            ) { items(state.spools, key = { it.id }) { spool -> SpoolCard(spool, locations[spool.id]) { detail = spool } } }
+                            ) {
+                                items(state.spools, key = { it.id }) { spool ->
+                                    SpoolCard(spool, locations[spool.id], mismatched[spool.id].orEmpty()) {
+                                        detail =
+                                            spool
+                                    }
+                                }
+                            }
                         }
                 }
             }
@@ -282,6 +299,7 @@ fun FilamentScreen(
     pendingLoad?.let { pending ->
         LoadIntoSlotSheet(
             pending = pending,
+            spoolsById = spoolsById,
             onPick = { unit, tray -> slotViewModel.requestLoad(pending.spool, unit, tray.trayId, pending.units) },
             onCancel = slotViewModel::cancelLoad,
         )
@@ -291,6 +309,7 @@ fun FilamentScreen(
     confirmation?.let {
         ConfirmLoadDialog(
             it,
+            spoolsById,
             onConfirm = {
                 slotViewModel.confirmLoad()
                 amsViewModel.dismissSlot()
@@ -315,7 +334,7 @@ fun FilamentScreen(
 }
 
 @Composable
-private fun SpoolCard(spool: Spool, loadedIn: String?, onClick: () -> Unit) {
+private fun SpoolCard(spool: Spool, loadedIn: String?, differs: List<SlotDifference>, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
         Row(Modifier.padding(Dimens.Space.l), verticalAlignment = Alignment.CenterVertically) {
             ColorSwatch(spool.colorHex, Modifier.size(40.dp))
@@ -332,6 +351,7 @@ private fun SpoolCard(spool: Spool, loadedIn: String?, onClick: () -> Unit) {
                     Text(spool.colorName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 loadedIn?.let { LoadedNote("Loaded: $it") }
+                if (differs.isNotEmpty()) SlotDiffersNote(SlotMismatchText.cardNote(differs))
                 Spacer(Modifier.height(Dimens.Space.s))
                 LinearProgressIndicator(
                     progress = { spool.remainingPercent / 100f },
@@ -339,7 +359,7 @@ private fun SpoolCard(spool: Spool, loadedIn: String?, onClick: () -> Unit) {
                 )
                 Spacer(Modifier.height(Dimens.Space.xs))
                 Text(
-                    "${spool.remainingGrams} g left of ${spool.labelWeightGrams} g",
+                    "${formatGramsLeft(spool.remainingGrams)} of ${spool.labelWeightGrams} g",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -356,7 +376,7 @@ internal fun ColorSwatch(hex: String, modifier: Modifier = Modifier) {
 
 /** RRGGBB or RRGGBBAA (no '#') -> Color, ignoring alpha. */
 internal fun parseHexColor(hex: String): Color? {
-    val h = hex.trim().removePrefix("#")
+    val h = ColorHex.strip(hex)
     if (h.length < 6) return null
     return try {
         Color(("#" + h.take(6)).toColorInt())

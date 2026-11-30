@@ -13,6 +13,8 @@ import io.github.michael3dprint.mybambuddy.domain.model.Spool
 import io.github.michael3dprint.mybambuddy.domain.model.SpoolDraft
 import io.github.michael3dprint.mybambuddy.domain.model.UsageEntry
 import io.github.michael3dprint.mybambuddy.domain.nfc.TagText
+import io.github.michael3dprint.mybambuddy.domain.policy.ColorHex
+import io.github.michael3dprint.mybambuddy.domain.policy.TagIds
 import io.github.michael3dprint.mybambuddy.domain.repo.SpoolRepository
 
 /** Spools over Bambuddy, using the Spoolman route when Spoolman is connected and Bambuddy's own inventory otherwise. */
@@ -33,7 +35,7 @@ class SpoolRepositoryImpl(private val api: InventoryApi, private val mode: Inven
             subtype = draft.subtype.trim().ifBlank { null },
             brand = draft.brand.trim().ifBlank { null },
             colorName = draft.colorName.trim().ifBlank { null },
-            rgba = draft.colorHex.trim().removePrefix("#").ifBlank { null },
+            rgba = ColorHex.strip(draft.colorHex).ifBlank { null },
             labelWeight = draft.labelWeightGrams,
             coreWeight = draft.coreWeightGrams,
             note = draft.note.trim().ifBlank { null },
@@ -85,7 +87,7 @@ class SpoolRepositoryImpl(private val api: InventoryApi, private val mode: Inven
     }
 
     override suspend fun linkTag(spoolId: Int, tagUid: String): ApiResult<Unit> {
-        val uid = tagUid.filter { it.isLetterOrDigit() }.uppercase()
+        val uid = TagIds.clean(tagUid)
         val body = SpoolTagLinkRequest(tagUid = uid)
         val useSpoolman = mode.current().useSpoolman
         return safeUnitCall { if (useSpoolman) api.linkSpoolmanTag(spoolId, body) else api.linkInventoryTag(spoolId, body) }

@@ -26,6 +26,8 @@ import io.github.michael3dprint.mybambuddy.domain.model.DryingPresets
 import io.github.michael3dprint.mybambuddy.domain.model.PrinterTool
 import io.github.michael3dprint.mybambuddy.domain.policy.ToolAvailability
 import io.github.michael3dprint.mybambuddy.domain.policy.ToolStatus
+import io.github.michael3dprint.mybambuddy.domain.util.formatRemainingTime
+import io.github.michael3dprint.mybambuddy.domain.util.formatTemperature
 import io.github.michael3dprint.mybambuddy.ui.common.ConfirmDialog
 import io.github.michael3dprint.mybambuddy.ui.common.Heading
 import io.github.michael3dprint.mybambuddy.ui.common.Spoken
@@ -37,7 +39,7 @@ internal fun AmsStatusLine(unit: AmsUnit) {
     Spoken(
         listOfNotNull(
             unit.humidityLevel?.let { "💧 $it %" },
-            unit.tempC?.let { "🌡 ${"%.1f".format(it)} °C" },
+            unit.tempC?.let { "🌡 ${formatTemperature(it)}" },
             dryText(unit),
         ).joinToString("   ").ifBlank { "No humidity or temperature reported." },
         style = MaterialTheme.typography.bodyMedium,
@@ -73,7 +75,7 @@ internal fun AmsDryingControls(unit: AmsUnit, dryingViewModel: DryingViewModel) 
             },
             onCancel = { confirmStart = false },
         ) {
-            Text("${unit.name}: ${draft.material} at ${draft.tempC} °C for ${draft.hours} h. The AMS will heat up.")
+            Text("${unit.name}: ${draft.material} at ${formatTemperature(draft.tempC)} for ${draft.hours} h. The AMS will heat up.")
         }
     }
 }
@@ -82,7 +84,7 @@ internal fun AmsDryingControls(unit: AmsUnit, dryingViewModel: DryingViewModel) 
 internal fun dryText(unit: AmsUnit): String? = when (unit.dryPhase) {
     DryPhase.OFF -> null
     DryPhase.CHECKING -> "Checking…"
-    DryPhase.DRYING -> "Drying · ${unit.dryMinutesLeft / 60} h ${unit.dryMinutesLeft % 60} m left"
+    DryPhase.DRYING -> "Drying · ${formatRemainingTime(unit.dryMinutesLeft * 60L)}"
     DryPhase.COOLING -> "Cooling down"
     DryPhase.STOPPING -> "Stopping…"
     DryPhase.ERROR -> "Drying error"
@@ -123,7 +125,7 @@ internal fun DryingPanel(
                 FilledTonalButton(onClick = { onDraft(DryingDraft(preset.material, preset.tempC, preset.hours)) }) { Text(preset.material) }
             }
         }
-        Stepper("Temperature", "${draft.tempC} °C", { onDraft(draft.copy(tempC = (draft.tempC - 5).coerceIn(45, 85))) }) {
+        Stepper("Temperature", formatTemperature(draft.tempC), { onDraft(draft.copy(tempC = (draft.tempC - 5).coerceIn(45, 85))) }) {
             onDraft(draft.copy(tempC = (draft.tempC + 5).coerceIn(45, 85)))
         }
         Stepper("Duration", "${draft.hours} h", { onDraft(draft.copy(hours = (draft.hours - 1).coerceIn(1, 24))) }) {

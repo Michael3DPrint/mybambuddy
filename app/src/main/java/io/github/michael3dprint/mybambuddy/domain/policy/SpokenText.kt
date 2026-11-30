@@ -36,11 +36,20 @@ object SpokenText {
 
 /** The one description a screen reader gets for an AMS slot tile (design 34). */
 object SlotSpeech {
-    /** For example "AMS 1, slot 3, PLA Basic, about 750 grams left", with ", low" when low, or "AMS 1, slot 3, empty". */
-    fun describe(unitName: String, tray: AmsTray, fill: SlotFill?, low: Boolean): String {
+    /** For example "AMS 1, slot 3, PLA Basic, about 750 grams left", with ", in use" when a spool is recorded and ", low" when low, or "AMS 1, slot 3, empty"; [differs] adds "printer and spool differ" (design 32). */
+    fun describe(unitName: String, tray: AmsTray, fill: SlotFill?, low: Boolean, differs: Boolean = false, inUse: Boolean = false): String {
         val where = "$unitName, slot ${tray.trayId + 1}"
         if (tray.isEmpty) return "$where, empty"
         val amount = fill?.let { "about ${it.grams} grams left" } ?: "amount unknown"
-        return listOfNotNull(where, tray.label, amount, "low".takeIf { low }).joinToString(", ")
+        return listOfNotNull(
+            where,
+            tray.label,
+            amount,
+            "in use".takeIf { inUse },
+            "low".takeIf {
+                low
+            },
+            "printer and spool differ".takeIf { differs },
+        ).joinToString(", ")
     }
 }

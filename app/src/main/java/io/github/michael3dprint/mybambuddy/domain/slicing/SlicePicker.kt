@@ -5,6 +5,7 @@ import io.github.michael3dprint.mybambuddy.domain.model.ProjectSlot
 import io.github.michael3dprint.mybambuddy.domain.model.SliceOptions
 import io.github.michael3dprint.mybambuddy.domain.model.SliceRequest
 import io.github.michael3dprint.mybambuddy.domain.model.SlicerPreset
+import io.github.michael3dprint.mybambuddy.domain.policy.ColorHex
 
 /** Chooses sensible presets for a printer model so the user only changes what they want to (design 39). Pure and tested. */
 object SlicePicker {
@@ -103,7 +104,7 @@ object SliceRequestBuilder {
 
     /** "#RRGGBB" from "RRGGBB", "#RRGGBB" or "RRGGBBAA"; blank when the colour cannot be read, which leaves the slicer's fallback. */
     fun colour(hex: String): String {
-        val clean = hex.trim().removePrefix("#")
+        val clean = ColorHex.strip(hex)
         return if (clean.length >= HEX_LENGTH && clean.take(HEX_LENGTH).all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }) {
             "#" + clean.take(HEX_LENGTH).uppercase()
         } else {

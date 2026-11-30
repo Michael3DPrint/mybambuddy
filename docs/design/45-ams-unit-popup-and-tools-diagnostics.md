@@ -18,7 +18,7 @@ Built; the look, TalkBack and a real drying start have not been checked on a pho
  Printer page, Filament area                        Tap the unit name -> popup (bottom sheet)
  +--------------------------------------------+     +------------------------------------+
  | AMS 1 (gear)   [PLA][PETG][ - ][ - ]       |     | <printer> · AMS 1                  |
- +--------------------------------------------+     | Humidity 24 %  ·  26.5 °C  ·  idle |
+ +--------------------------------------------+     | Humidity 24 %  ·  27 °C  ·  idle   |
    one outlined box per unit; tapping a slot        | Drying   [presets] [temp] [hours]  |
    still opens the slot options                     |          [ Start drying ]          |
                                                     +------------------------------------+

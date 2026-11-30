@@ -45,6 +45,7 @@ It fails on:
 - A real server address in a tracked file, and line citations or test counts in documents.
 - A finished open item with no ledger entry, a design or guide missing from the document map, and an endpoint missing from `docs/API_MAP.md`.
 - A tab row built outside the shared one, an error shown without the Help link, Markdown that breaks the format rules, and a comment that cites a missing design or a closed item.
+- A rule written outside its one home, a document name the code does not declare, and a new design without its Facts shown table or Live check line (design 53).
 
 The build also checks dependency hashes in `gradle/verification-metadata.xml`, and CI runs the same check on GitHub.
 Put an exception in `docs/standards-allowlist.txt` or `docs/doc-identifier-allowlist.txt` with a reason; an unused exception fails the build.

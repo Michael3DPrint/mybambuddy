@@ -18,7 +18,7 @@ object SpoolDraftRules {
     fun problem(draft: SpoolDraft): String? = when {
         draft.material.isBlank() -> "Enter a material, for example PLA."
         draft.material.trim().length > MAX_MATERIAL -> "Material is too long (max $MAX_MATERIAL characters)."
-        draft.colorHex.isNotBlank() && !HEX.matches(draft.colorHex.trim().removePrefix("#")) ->
+        draft.colorHex.isNotBlank() && !HEX.matches(ColorHex.strip(draft.colorHex)) ->
             "Colour must be 6 hex digits (like FF8800) or empty."
         draft.labelWeightGrams !in 1..MAX_WEIGHT_GRAMS -> "Net weight must be 1 to $MAX_WEIGHT_GRAMS g."
         draft.coreWeightGrams?.let { it !in 0..10_000 } == true -> "Spool weight must be 0 to 10000 g."

@@ -4,6 +4,7 @@ import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import io.github.michael3dprint.mybambuddy.domain.model.SpoolDraft
 import io.github.michael3dprint.mybambuddy.domain.nfc.TagText
+import io.github.michael3dprint.mybambuddy.domain.policy.ColorHex
 
 /** What a scanned code turned out to be. */
 sealed interface ParsedBarcode {
@@ -56,7 +57,7 @@ object BarcodeParser {
             material = material,
             subtype = field("subtype", "modifiers"),
             colorName = field("color_name", "colour", "color"),
-            colorHex = field("color_hex", "rgba", "hex").removePrefix("#").filter { it.isLetterOrDigit() }.take(8),
+            colorHex = ColorHex.strip(field("color_hex", "rgba", "hex")).filter { it.isLetterOrDigit() }.take(8),
             labelWeightGrams = weight,
         )
     }

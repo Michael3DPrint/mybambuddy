@@ -15,7 +15,9 @@ import androidx.compose.ui.unit.dp
 import io.github.michael3dprint.mybambuddy.R
 import io.github.michael3dprint.mybambuddy.domain.model.AmsTray
 import io.github.michael3dprint.mybambuddy.domain.model.Spool
+import io.github.michael3dprint.mybambuddy.domain.policy.SlotFillRule
 import io.github.michael3dprint.mybambuddy.domain.policy.SlotWarning
+import io.github.michael3dprint.mybambuddy.domain.util.formatGramsLeft
 import io.github.michael3dprint.mybambuddy.ui.common.ConfirmDialog
 import io.github.michael3dprint.mybambuddy.ui.common.Heading
 import io.github.michael3dprint.mybambuddy.ui.common.Spoken
@@ -26,7 +28,7 @@ import io.github.michael3dprint.mybambuddy.ui.theme.Dimens
  * and lists each risk the policy found (see docs/design/09-slot-assignment-safety.md).
  */
 @Composable
-fun ConfirmLoadDialog(pending: PendingAssignment, onConfirm: () -> Unit, onCancel: () -> Unit) {
+fun ConfirmLoadDialog(pending: PendingAssignment, spoolsById: Map<Int, Spool>, onConfirm: () -> Unit, onCancel: () -> Unit) {
     val spool = pending.spool
     ConfirmDialog(
         title = stringResource(R.string.filament_load_into_the_printer),
@@ -54,7 +56,9 @@ fun ConfirmLoadDialog(pending: PendingAssignment, onConfirm: () -> Unit, onCance
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Spoken(
-                    slotNow(pending.unit.trays.firstOrNull { it.trayId == pending.trayId }),
+                    pending.unit.trays.firstOrNull {
+                        it.trayId == pending.trayId
+                    }.let { tray -> slotNow(tray, tray?.loadedSpoolId?.let(spoolsById::get)) },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -91,14 +95,19 @@ private fun InfoCard(label: String, content: @Composable ColumnScope.() -> Unit)
 internal fun spoolDetails(spool: Spool): String = listOfNotNull(
     spool.colorName.takeIf { it.isNotBlank() },
     spool.material.takeIf { it.isNotBlank() },
-    "${spool.remainingGrams} g left of ${spool.labelWeightGrams} g",
+    "${formatGramsLeft(spool.remainingGrams)} of ${spool.labelWeightGrams} g",
     spool.location?.takeIf { it.isNotBlank() },
 ).joinToString(" · ")
 
-/** What the slot holds now, for the confirmation: its filament and percent, or empty, plus the spool recorded there. */
-internal fun slotNow(tray: AmsTray?): String {
+/** What the slot holds now, for the confirmation: its filament and estimated grams (the same estimate as the slot tile), or empty, plus the spool recorded there. */
+internal fun slotNow(tray: AmsTray?, linked: Spool? = null): String {
     if (tray == null || tray.isEmpty) return "Now: empty"
-    val content = listOfNotNull(tray.label, tray.remainPercent?.let { "$it %" }).joinToString(", ")
+    val content = listOfNotNull(
+        tray.label,
+        SlotFillRule.estimate(tray, linked)?.let {
+            formatGramsLeft(it.grams, approximate = true)
+        },
+    ).joinToString(", ")
     val recorded = tray.loadedSpoolId?.let { " · recorded spool #$it" }.orEmpty()
     return "Now: $content$recorded"
 }

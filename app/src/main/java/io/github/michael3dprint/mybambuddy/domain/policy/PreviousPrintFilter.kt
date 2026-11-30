@@ -5,9 +5,9 @@ import io.github.michael3dprint.mybambuddy.domain.model.HistoryStatus
 /** The filter chips of the Previous prints list (design 44). A print that is still running is never listed there. */
 enum class PreviousPrintFilter(val label: String) {
     ALL("All"),
-    COMPLETED("Completed"),
-    CANCELLED("Cancelled"),
-    FAILED("Failed"),
+    COMPLETED(StatusWords.COMPLETED),
+    CANCELLED(StatusWords.CANCELLED),
+    FAILED(StatusWords.FAILED),
     ;
 
     /** True when a print that ended with [status] belongs under this filter. */

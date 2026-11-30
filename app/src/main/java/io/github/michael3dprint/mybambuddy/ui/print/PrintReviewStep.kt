@@ -52,7 +52,7 @@ internal fun PrintReviewStep(
         Heading("Filament", style = MaterialTheme.typography.titleMedium)
         state.plate?.filaments.orEmpty().forEach { need ->
             Heading("${need.slotId}: ${need.type}, about ${need.grams.toInt()} g", style = MaterialTheme.typography.titleSmall)
-            AmsTilePicker(state.units, state.chosen[need.slotId]?.tray) { tray ->
+            AmsTilePicker(state.units, state.spoolsById, state.chosen[need.slotId]?.tray) { tray ->
                 onSelect(PrintSelection.Slot(need.slotId, state.slots.firstOrNull { it.tray == tray }))
             }
             if (state.chosen[need.slotId] == null) Text("Tap a loaded slot.", style = MaterialTheme.typography.bodySmall)

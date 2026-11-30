@@ -28,8 +28,12 @@ When an open item is finished, move it here in the same change.
 - NFC: write OpenTag3D tags, link and read tags, and open a spool from a tag tapped outside the app.
 - AMS units with humidity and drying presets, shown in a box with a settings popup.
 - Safe slot assignment, an AMS slot sheet, load and unload filament, and update the inventory from the printer.
+- A marker on any slot tile whose colour, material or amount differs from its recorded spool, with what differs and what to do on the slot sheet.
+- The print and queue slot pickers show the recorded spool's grams, like the AMS tiles.
 - Weigh a spool and update its remaining weight.
 - Which printer slot each spool is loaded in, on the Spools list and the slot sheet.
+- One Bambu tray UUID test, one material comparison, and slot low stock that follows the spool's own rule.
+- The load slot chooser uses the shared slot tile, the load confirmation shows estimated grams, and the Spools tab notes a slot that differs.
 
 ## Alerts, history and care
 
@@ -58,5 +62,7 @@ When an open item is finished, move it here in the same change.
 
 - The API split into small interfaces per area, and an API map that the build checks.
 - Build checks for standards, documentation and dependency hashes, run by CI on GitHub.
+- Consistency checks: one home per rule, document names the code declares, a facts table and a live check in new designs, and document tests that re-run when a document changes.
+- One home for colour hex reading, tag ID cleaning, temperature, time-left, amount-left and status words.
 - Secret and vulnerability scans, a security policy and third-party notices.
 - The package name `io.github.michael3dprint.mybambuddy` and the Apache-2.0 licence.

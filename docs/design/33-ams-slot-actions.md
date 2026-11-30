@@ -85,6 +85,11 @@ Data flow:
   Dialogs with several different choices (the NFC tag result and the barcode lookup consent) do not use it.
   The filled and outlined emphasis, the red destructive confirm and the 16 dp gap are this app's choice.
   The 48 dp height and the 8 dp minimum gap between targets are Google's touch-target minimums (as the code's comments state; not verified against the Google page).
+- **Bambu tray UUID.** The "Update inventory from printer" button shows only when `TagIds.isBambuTrayUuid` accepts the slot's tray UUID (32 characters, not all zeros), the same test `WeightSyncRule` and the grams hint use.
+- **Load into a slot.** The slot chooser (`LoadIntoSlotSheet`) draws each unit with the shared `AmsSlotRow`, so it shows the amount, low stock, the mismatch marker, the "in use" mark and the reason when slot changes are off.
+- **Load confirmation.** "Now:" shows the slot's label and its estimated grams (`SlotFillRule.estimate` with the recorded spool), not the printer's raw percent.
+- **Material comparison.** `SlotReadBack.sameMaterial` is the one comparison: case and punctuation are ignored, and a blank side matches.
+  The load warnings and the mismatch marker both use it.
 
 ## Tests
 

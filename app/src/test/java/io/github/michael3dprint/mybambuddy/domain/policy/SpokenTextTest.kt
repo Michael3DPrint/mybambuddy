@@ -53,4 +53,20 @@ class SpokenTextTest {
         assertEquals("AMS 1, slot 4, empty", SlotSpeech.describe("AMS 1", tray("", id = 3), null, low = false))
         assertEquals("AMS 1, slot 3, PLA, amount unknown", SlotSpeech.describe("AMS 1", tray("PLA"), null, low = false))
     }
+
+    @Test
+    fun `a slot that differs from its spool says so`() {
+        assertEquals(
+            "AMS 1, slot 3, PLA Basic, about 750 grams left, printer and spool differ",
+            SlotSpeech.describe("AMS 1", tray("PLA", "PLA Basic"), SlotFill(0.75f, 750), low = false, differs = true),
+        )
+    }
+
+    @Test
+    fun `a slot with a recorded spool says in use`() {
+        assertEquals(
+            "AMS 1, slot 3, PLA Basic, about 750 grams left, in use",
+            SlotSpeech.describe("AMS 1", tray("PLA", "PLA Basic"), SlotFill(0.75f, 750), low = false, differs = false, inUse = true),
+        )
+    }
 }

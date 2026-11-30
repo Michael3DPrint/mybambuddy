@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.michael3dprint.mybambuddy.data.api.ApiResult
+import io.github.michael3dprint.mybambuddy.data.api.dataOrEmpty
 import io.github.michael3dprint.mybambuddy.data.api.toUiErrorState
 import io.github.michael3dprint.mybambuddy.domain.model.Spool
 import io.github.michael3dprint.mybambuddy.domain.nfc.DetectedTag
@@ -140,7 +141,7 @@ class NfcTagViewModel(private val gateway: NfcGateway, private val spools: Spool
 
     private suspend fun read(tag: DetectedTag) {
         val data = tag.readMimePayload(OPENTAG3D_MIME)?.let { OpenTag3d.decode(it) }
-        val known = (spools.getSpools() as? ApiResult.Success)?.data.orEmpty()
+        val known = spools.getSpools().dataOrEmpty()
         val spool = known.firstOrNull { it.tagUid.equals(tag.uidHex, ignoreCase = true) }
         gateway.setListening(false)
         _dialog.value = NfcDialogState.Scanned(tag.uidHex, spool, data)

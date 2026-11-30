@@ -54,7 +54,7 @@ internal fun JobSettingsTab(state: QueueJobState, onChoose: (JobChoice) -> Unit)
         state.plate?.filaments.orEmpty().forEach { need ->
             Heading("Filament ${need.slotId}: ${need.type}", style = MaterialTheme.typography.titleSmall)
             if (editable) {
-                AmsTilePicker(state.units, state.chosen[need.slotId]?.tray) { tray ->
+                AmsTilePicker(state.units, state.spoolsById, state.chosen[need.slotId]?.tray) { tray ->
                     state.slots.firstOrNull { it.tray == tray }?.let { onChoose(JobChoice.Slot(need.slotId, it)) }
                 }
                 if (state.chosen[need.slotId] == null) Text("Tap a loaded slot.", style = MaterialTheme.typography.bodySmall)

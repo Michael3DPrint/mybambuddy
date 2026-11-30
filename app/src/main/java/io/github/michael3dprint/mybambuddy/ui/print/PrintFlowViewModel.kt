@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.michael3dprint.mybambuddy.data.api.ApiResult
+import io.github.michael3dprint.mybambuddy.data.api.dataOrEmpty
 import io.github.michael3dprint.mybambuddy.data.api.toUiErrorState
 import io.github.michael3dprint.mybambuddy.domain.model.ArchiveRef
 import io.github.michael3dprint.mybambuddy.domain.model.FileOrigin
@@ -27,6 +28,8 @@ import io.github.michael3dprint.mybambuddy.domain.repo.PrintFileRepository
 import io.github.michael3dprint.mybambuddy.domain.repo.PrinterRepository
 import io.github.michael3dprint.mybambuddy.domain.repo.PrinterToolGate
 import io.github.michael3dprint.mybambuddy.domain.repo.QueueRepository
+import io.github.michael3dprint.mybambuddy.domain.repo.SpoolRepository
+import io.github.michael3dprint.mybambuddy.domain.repo.spoolsByIdOrNull
 import io.github.michael3dprint.mybambuddy.domain.slicing.NoSliceMemory
 import io.github.michael3dprint.mybambuddy.domain.slicing.SliceMemoryStore
 import kotlinx.coroutines.Job
@@ -46,6 +49,7 @@ class PrintFlowViewModel(
     private val gate: PrinterToolGate,
     private val queue: QueueRepository,
     private val control: PrintControlRepository,
+    private val spools: SpoolRepository,
     memory: SliceMemoryStore = NoSliceMemory,
 ) : ViewModel() {
     private val _state = MutableStateFlow(PrintFlowState())
@@ -62,7 +66,7 @@ class PrintFlowViewModel(
         job?.cancel()
         _state.value = PrintFlowState(printerId = printerId)
         viewModelScope.launch {
-            val list = (printers.fetchPrinters() as? ApiResult.Success)?.data.orEmpty()
+            val list = printers.fetchPrinters().dataOrEmpty()
             _state.value = _state.value.copy(printers = list, printerId = printerId ?: list.singleOrNull()?.id)
             if (again != null) openAgain(again)
         }
@@ -283,9 +287,14 @@ class PrintFlowViewModel(
     }
 
     private suspend fun loadSlots() {
-        units = (ams.getAms() as? ApiResult.Success)?.data.orEmpty()
+        units = ams.getAms().dataOrEmpty()
         val id = _state.value.printerId?.toIntOrNull()
-        _state.value = _state.value.copy(slots = SlotCandidates.of(units, id), units = units.filter { it.printerId == id })
+        val spoolsById = spools.spoolsByIdOrNull().orEmpty()
+        _state.value = _state.value.copy(
+            slots = SlotCandidates.of(units, id, spoolsById),
+            units = units.filter { it.printerId == id },
+            spoolsById = spoolsById,
+        )
     }
 
     private fun propose() {
@@ -336,12 +345,13 @@ class PrintFlowViewModel(
         private val gate: PrinterToolGate,
         private val queue: QueueRepository,
         private val control: PrintControlRepository,
+        private val spools: SpoolRepository,
         private val memory: SliceMemoryStore,
     ) : ViewModelProvider.Factory {
         // Safe: this factory is only asked for the one ViewModel class it builds.
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            PrintFlowViewModel(files, printers, ams, gate, queue, control, memory) as T
+            PrintFlowViewModel(files, printers, ams, gate, queue, control, spools, memory) as T
     }
 
     private companion object {

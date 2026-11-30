@@ -21,8 +21,12 @@ class ConfirmLoadTextTest {
 
     @Test
     fun `the slot line says what is there now and the recorded spool`() {
-        assertEquals("Now: PLA Basic, 75 % · recorded spool #3", slotNow(AmsTray(2, "PLA", "PLA Basic", "307FE2FF", 75, 3)))
+        assertEquals("Now: PLA Basic, ~750 g left · recorded spool #3", slotNow(AmsTray(2, "PLA", "PLA Basic", "307FE2FF", 75, 3)))
         assertEquals("Now: PLA", slotNow(AmsTray(2, "PLA", "", "307FE2FF", null, null)))
+        assertEquals(
+            "Now: PLA Basic, ~750 g left · recorded spool #5",
+            slotNow(AmsTray(2, "PLA", "PLA Basic", "307FE2FF", 10, 5), testSpool),
+        )
     }
 
     @Test

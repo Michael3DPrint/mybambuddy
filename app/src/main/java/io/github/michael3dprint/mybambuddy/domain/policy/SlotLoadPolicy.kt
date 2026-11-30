@@ -74,13 +74,7 @@ object SlotLoadPolicy {
         return SlotLoadAssessment(summary.ifBlank { spool.title }, warnings)
     }
 
-    private fun materialsDiffer(slot: String, spool: String): Boolean {
-        val a = normalise(slot)
-        val b = normalise(spool)
-        return a.isNotEmpty() && b.isNotEmpty() && a != b
-    }
-
-    private fun normalise(material: String) = material.lowercase().filter { it.isLetterOrDigit() }
+    private fun materialsDiffer(slot: String, spool: String): Boolean = !SlotReadBack.sameMaterial(slot, spool)
 
     private fun recordedElsewhere(spool: Spool, unit: AmsUnit, tray: AmsTray, allUnits: List<AmsUnit>): String? {
         for (u in allUnits) {

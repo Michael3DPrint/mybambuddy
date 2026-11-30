@@ -43,4 +43,18 @@ class LowStockPolicyTest {
         assertFalse(spool.copy(usedGrams = 100).isLow)
         assertFalse(spool.copy(lowStockPct = 10).isLow)
     }
+
+    private val halfFull = Spool(1, "Bambu Lab", "PLA", "Basic", "Blue", "307FE2", 1000, 500, null, null)
+
+    @Test
+    fun `a slot follows its recorded spool's own rule`() {
+        assertTrue(LowStockPolicy.slotIsLow(90, halfFull.copy(lowStockPct = 60)))
+        assertFalse(LowStockPolicy.slotIsLow(5, halfFull))
+    }
+
+    @Test
+    fun `a slot with no recorded spool uses its fill percent`() {
+        assertTrue(LowStockPolicy.slotIsLow(5, null))
+        assertFalse(LowStockPolicy.slotIsLow(null, null))
+    }
 }

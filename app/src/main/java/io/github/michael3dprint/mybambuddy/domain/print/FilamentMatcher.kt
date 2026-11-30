@@ -1,6 +1,7 @@
 package io.github.michael3dprint.mybambuddy.domain.print
 
 import io.github.michael3dprint.mybambuddy.domain.model.RequiredFilament
+import io.github.michael3dprint.mybambuddy.domain.policy.ColorHex
 import kotlin.math.abs
 
 /** A loaded slot the print could use. [tray] is the printer's own tray number; [gramsLeft] is the existing estimate, or null. */
@@ -43,7 +44,7 @@ object FilamentMatcher {
     }
 
     private fun rgb(hex: String): IntArray? {
-        val clean = hex.trim().removePrefix("#")
+        val clean = ColorHex.strip(hex)
         if (clean.length < 6) return null
         return runCatching {
             intArrayOf(clean.substring(0, 2).toInt(16), clean.substring(2, 4).toInt(16), clean.substring(4, 6).toInt(16))

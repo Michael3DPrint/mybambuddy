@@ -25,6 +25,9 @@ internal val testAmsUnit = AmsUnit(
         activity = PrintActivity.IDLE,
     ),
 )
+
+/** [testAmsUnit] with an untagged slot that records [testSpool] and reports 30 percent, so the spool's 750 g and the printer's guess differ. */
+internal val testAmsUnitWithSpool = testAmsUnit.copy(trays = listOf(AmsTray(2, "PLA", "PLA Basic", "307FE2FF", 30, 5)))
 internal val testSpool = Spool(5, "Bambu Lab", "PLA", "Basic", "Blue", "307FE2FF", 1000, 250, null, null)
 
 internal class FakeAms : AmsRepository {
@@ -83,5 +86,11 @@ internal class FakeSpools(private val list: List<Spool>) : SpoolRepository {
     override suspend fun canWeigh(): Boolean = false
 
     override suspend fun updateWeight(spoolId: Int, grossGrams: Double): ApiResult<Unit> =
+        ApiResult.Error(message = "n/a", errorType = io.github.michael3dprint.mybambuddy.data.api.ApiErrorType.UNSUPPORTED)
+}
+
+/** A spool repository whose read fails, for the screens that must carry on without spool data. */
+internal class FailingSpools : SpoolRepository by FakeSpools(emptyList()) {
+    override suspend fun getSpools(): ApiResult<List<Spool>> =
         ApiResult.Error(message = "n/a", errorType = io.github.michael3dprint.mybambuddy.data.api.ApiErrorType.UNSUPPORTED)
 }

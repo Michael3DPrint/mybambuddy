@@ -39,7 +39,7 @@ Built; no scaled slice has been printed on a real printer.
 ```
 
 ```text
- SlicePage -> SliceFlow.choose / start -> SliceState.request -> SliceRequestBuilder -> SliceRequest
+ SlicePageContent -> SliceFlow.choose / start -> SliceState.request -> SliceRequestBuilder -> SliceRequest
    -> PrintFileRepositoryImpl.startSlice -> SliceBody -> POST library/files/{id}/slice
  SliceFlow -> SliceMemoryStore: bed, process per model, filament per type and the three switches are saved once Bambuddy accepts a slice
  The scale is not remembered.

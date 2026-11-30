@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.michael3dprint.mybambuddy.domain.util.formatTemperature
 
 /** One temperature with its label, read aloud as a single item. A null temperature shows as not reported. */
 @Composable
@@ -38,7 +39,7 @@ fun TemperatureMetricItem(label: String, temp: Float?, modifier: Modifier = Modi
             )
             Spacer(modifier = Modifier.width(2.dp))
             Text(
-                text = temp?.let { "%.1f°C".format(it) } ?: "--",
+                text = formatTemperature(temp),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
             )

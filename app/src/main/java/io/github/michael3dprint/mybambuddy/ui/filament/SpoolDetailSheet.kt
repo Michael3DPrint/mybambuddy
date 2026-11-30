@@ -25,6 +25,7 @@ import io.github.michael3dprint.mybambuddy.domain.barcode.OnlineLookupConsent
 import io.github.michael3dprint.mybambuddy.domain.model.Spool
 import io.github.michael3dprint.mybambuddy.domain.model.SpoolDraft
 import io.github.michael3dprint.mybambuddy.domain.nfc.OpenTag3dData
+import io.github.michael3dprint.mybambuddy.domain.util.formatGramsLeft
 import io.github.michael3dprint.mybambuddy.ui.common.Heading
 import io.github.michael3dprint.mybambuddy.ui.theme.Dimens
 
@@ -48,7 +49,7 @@ fun SpoolDetailSheet(
                 if (spool.colorName.isNotBlank()) Text(spool.colorName, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Text("${spool.remainingGrams} g left of ${spool.labelWeightGrams} g (${spool.remainingPercent} %)")
+        Text("${formatGramsLeft(spool.remainingGrams)} of ${spool.labelWeightGrams} g (${spool.remainingPercent} %)")
         Text(
             spool.tagUid?.let { "NFC tag linked: $it" } ?: "No NFC tag linked yet.",
             style = MaterialTheme.typography.bodyMedium,

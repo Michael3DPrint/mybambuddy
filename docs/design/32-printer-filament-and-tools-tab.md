@@ -32,6 +32,7 @@ Overview                                     Tools tab
 ```
 
 Slot tile, top to bottom: the material, the colour swatch with the slot number inside, the bar, the estimated grams.
+A slot with a recorded spool shows a small inventory icon next to the grams, spoken as "in use".
 An empty slot shows "Empty", an outlined circle and a dash.
 
 Data flow:
@@ -47,6 +48,14 @@ Data flow:
  PrinterDetailViewModel (capabilities) -> ToolAvailability -> Tools tab controls and reasons
 ```
 
+Facts shown:
+
+| Fact | Source | Formatter |
+|---|---|---|
+| Amount left in a slot | AmsTray.remainPercent, Spool.remainingGrams | SlotFillRule.estimate, formatGramsLeft |
+| Low stock in a slot | Spool.lowStockPct, AmsTray.remainPercent | LowStockPolicy.slotIsLow |
+| Slot and spool differ | AmsTray, Spool | SlotMismatchRule.check |
+
 ## Behavior
 
 - Without an AMS the section says "No AMS reported for this printer." in one line.
@@ -61,11 +70,95 @@ Data flow:
 - Grams always show a leading "~" because they are estimates.
 - The bar is solid up to the fraction, fades to a tint of 10 percent opacity over the next 8 percent of its length, then stays faint.
   With no estimate it is faint all along.
-- Low stock uses `LowStockPolicy` on the fill percent: the bar and grams turn red and a warning icon appears, so low stock is not shown by colour alone.
+- Low stock follows the recorded spool's own rule (`LowStockPolicy.slotIsLow`): the spool's `lowStockPct`, as on the Spools tab and in the alerts.
+  A slot with no recorded spool uses its fill percent with the default threshold.
+  The bar and grams turn red and a warning icon appears, so low stock is not shown by colour alone.
 - The slot number is drawn in black or white, whichever reads on the swatch colour.
 - Clear HMS errors asks first, is off with the reason when the tools rule says clearing is unavailable, and sends one command through `PrintControlRepositoryImpl.clearHms`, which checks the same rule.
+
+## Slot and spool mismatch
+
+A slot tile marks a slot whose printer data disagrees with the spool recorded in it, and the slot sheet says what differs and what fixes it.
+The printer and the inventory are separate sources, and both are shown as they are; the marker makes a disagreement visible instead of leaving the Spools tab and the slot tile to contradict each other silently.
+
+### Mismatch decisions
+
+- One pure rule, `SlotMismatchRule.check(tray, linkedSpool)`, sits next to `SlotFillRule` and returns the list of differences.
+  `AmsSlotRow` calls it, so every screen that draws slot tiles shows the same marker.
+  Those are the Filament tab, the printer page, and `AmsTilePicker` in the print flow (`PrintReviewStep`, `SlicePageContent`) and the queue job settings (`JobSettingsTab`).
+- `AmsTilePicker` takes `spoolsById` as a parameter.
+  `PrintFlowViewModel` and `QueueJobViewModel` take `SpoolRepository`, read the spools next to the AMS units, and put `spoolsById` in their state.
+  `SlicePageContent` and `SlicePageDialog` take it as a parameter.
+  A failed spool read leaves the map empty: tiles without the spool's grams and without a marker.
+- Material and colour reuse `SlotReadBack.compare`, the check that already confirms a slot after a load, so a slot reads as matching in exactly the cases a load is confirmed.
+- Grams differ when the slot's estimate and the spool's remaining grams are more than 10 percent of the label weight apart.
+  The printer's percent moves in steps of about 10 g on a 1 kg spool, so a smaller gap is noise.
+- An empty slot, a slot with no recorded spool, or a slot with no estimate has no mismatch.
+- A grams difference only occurs on an RFID slot, because without a tag the estimate is the linked spool's own grams.
+  Its hint is "Update from printer" when `TagIds.isBambuTrayUuid` accepts the slot's tray UUID, the same test the button and `WeightSyncRule` use; otherwise it is "check the spool record".
+  The hint does not read the inventory mode, because `WeightSyncRule` already refuses outside Spoolman mode with its reason.
+- The rule never sends anything.
+  Each fix is an action that already exists, with its own confirmation and gate (design 33).
+- `SlotCandidates.of` passes the linked spool to `SlotFillRule.estimate`, so the print flow shows the same grams as the AMS tiles.
+  Rejected: a second, print-only estimate.
+
+### Mismatch design
+
+```text
+ Slot tile with a mismatch            Slot sheet, top
+ +-------+                            +------------------------------------------+
+ |  PLA ≠|                            | Slot 4 · Bambu Lab PLA Metal             |
+ |  (4)  |                            | ≠ The printer differs from this spool:   |
+ | ===== |                            |   Colour: printer FFFFFF, spool Iron Gray|
+ | ~900 g|                            |   This spool has a tag the AMS did not   |
+ +-------+                            |   read. Take it out and put it back ...  |
+                                      | ... existing slot actions (design 33) ...|
+                                      +------------------------------------------+
+```
+
+The marker is an icon.
+The tile is one button for a screen reader, so its spoken description (`SlotSpeech`) ends with "printer and spool differ", and the marker does not rely on colour.
+
+Flow:
+
+```text
+ tray + linked spool
+   -> empty slot, or no spool        -> no marker
+   -> SlotReadBack.compare DIFFERENT -> MATERIAL or COLOUR
+   -> |estimate grams - spool grams| > 10 % of label weight -> GRAMS
+   -> no differences                 -> no marker
+ per difference, the sheet shows one hint:
+   GRAMS, Bambu tray UUID               -> "Update from printer" (WeightSyncRule decides, design 33)
+   GRAMS, no Bambu tray UUID            -> the printer takes the tag's settings; check the spool record
+   COLOUR or MATERIAL, RFID slot         -> the printer takes the tag's settings; check the spool record
+   COLOUR or MATERIAL, spool has a tag, slot read none -> take the spool out and put it back so the AMS reads the tag
+   COLOUR or MATERIAL otherwise          -> load the spool into the slot again to resend its settings (confirmed load)
+```
+
+Data flow:
+
+```text
+ AmsViewModel (units, spoolsById)
+   -> AmsSlotRow -> SlotTile -> SlotMismatchRule.check(tray, linked spool) -> marker and spoken text
+   -> slot tap -> AmsViewModel.chooseSlot -> SlotPickerHost -> ModalBottomSheet -> SlotSheet
+        -> SlotMismatchNote -> SlotMismatchRule.check, SlotMismatchText.lines -> differences and hints
+ PrintFlowViewModel / QueueJobViewModel
+   -> AmsRepository.getAms() and SpoolRepository.getSpools() -> state.units, state.spoolsById
+   -> SlotCandidates.of(units, printerId, spoolsById) -> SlotFillRule.estimate(tray, linked spool)
+   -> PrintReviewStep / SlicePageContent / SlicePageDialog / JobSettingsTab -> AmsTilePicker(units, spoolsById) -> AmsSlotRow
+```
+
+### Mismatch behavior
+
+- A refresh after any slot action runs the rule again, so the marker clears once the printer and the spool agree.
+- The tray's text is sanitised when the AMS is read (`AmsRepositoryImpl`).
+  The spool's material and colour name are shown as the Spools tab shows them.
 
 ## Tests
 
 - Unit tests cover `SlotFillRule`, `barStops`, `PrinterFilter`, the scoped view models, and the clear command with its gate.
+- `SlotMismatchRule` is tested for a matching slot, a colour or material difference, grams just under and just over the threshold, an empty slot, no spool, another spool and no estimate, and for each hint.
+- `SlotMismatchText` is tested for the wording of each difference and for a hint that is not repeated.
+- `SlotCandidates`, `PrintFlowViewModel` and `QueueJobViewModel` are tested with a recorded spool and with a failed spool read.
 - How the tiles and the bar look on a device is not covered by tests.
+- Live check: on <server>, `GET printers/{id}/status` and the Spoolman slot assignments showed slot 3 at 60 percent against a spool record of 750 g, and slot 4 white against a dark grey spool; both are the cases the marker covers.

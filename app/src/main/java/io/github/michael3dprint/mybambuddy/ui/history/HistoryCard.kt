@@ -38,6 +38,7 @@ import coil.ImageLoader
 import coil.compose.AsyncImage
 import io.github.michael3dprint.mybambuddy.domain.model.HistoryItem
 import io.github.michael3dprint.mybambuddy.domain.model.HistoryStatus
+import io.github.michael3dprint.mybambuddy.domain.policy.StatusWords
 import io.github.michael3dprint.mybambuddy.ui.common.StateChip
 import io.github.michael3dprint.mybambuddy.ui.common.nameMaxLines
 import io.github.michael3dprint.mybambuddy.ui.theme.Dimens
@@ -175,31 +176,31 @@ fun StatusChip(status: HistoryStatus, modifier: Modifier = Modifier) {
         HistoryStatus.SUCCESS -> StatusChipConfig(
             backgroundColor = MaterialTheme.statusColors.printing.container,
             contentColor = MaterialTheme.statusColors.printing.content,
-            label = "Completed",
+            label = StatusWords.COMPLETED,
             icon = Icons.Rounded.CheckCircle,
         )
         HistoryStatus.CANCELLED -> StatusChipConfig(
             backgroundColor = MaterialTheme.statusColors.paused.container,
             contentColor = MaterialTheme.statusColors.paused.content,
-            label = "Cancelled",
+            label = StatusWords.CANCELLED,
             icon = Icons.Rounded.Cancel,
         )
         HistoryStatus.FAILED -> StatusChipConfig(
             backgroundColor = MaterialTheme.colorScheme.errorContainer,
             contentColor = MaterialTheme.colorScheme.onErrorContainer,
-            label = "Failed",
+            label = StatusWords.FAILED,
             icon = Icons.Rounded.Error,
         )
         HistoryStatus.IN_PROGRESS -> StatusChipConfig(
             backgroundColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            label = "Printing",
+            label = StatusWords.PRINTING,
             icon = Icons.Rounded.CheckCircle,
         )
         HistoryStatus.UNKNOWN -> StatusChipConfig(
             backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            label = "Unknown",
+            label = StatusWords.UNKNOWN,
             icon = Icons.AutoMirrored.Rounded.Help,
         )
     }

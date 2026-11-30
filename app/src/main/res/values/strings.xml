@@ -63,7 +63,6 @@
     <string name="filament_no_spools_yet_tap_to">No spools yet. Tap + to add one.</string>
     <string name="filament_search_catalog_e_g_bambu">Search catalog (e.g. bambu pla)</string>
     <string name="filament_details">Details</string>
-    <string name="filament_in_use">● in use</string>
     <string name="filament_running_low_consider_ordering_a">Running low — consider ordering a replacement.</string>
     <string name="filament_usage">Usage</string>
     <string name="filament_no_usage_recorded_yet">No usage recorded yet.</string>

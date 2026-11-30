@@ -268,3 +268,6 @@ fun ApiResult.Error.isUnreachable(): Boolean = when (errorType) {
     ApiErrorType.NETWORK_ERROR, ApiErrorType.SERVER_ERROR, ApiErrorType.UNAVAILABLE -> true
     else -> false
 }
+
+/** The list on success, or an empty list on any error, for screens that carry on without the data. */
+fun <T> ApiResult<List<T>>.dataOrEmpty(): List<T> = (this as? ApiResult.Success)?.data.orEmpty()

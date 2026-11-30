@@ -1,5 +1,7 @@
 package io.github.michael3dprint.mybambuddy.domain.model
 
+import io.github.michael3dprint.mybambuddy.domain.util.formatRemainingTime
+
 /** A printer with its live status and, in [capabilities], what Bambuddy says it can currently do. */
 data class Printer(
     val id: String,
@@ -8,7 +10,7 @@ data class Printer(
     val state: PrinterState = PrinterState.UNKNOWN,
     val progress: Int = 0,
     val remainingTimeSeconds: Long = 0,
-    val remainingTimeFormatted: String = "0m left",
+    val remainingTimeFormatted: String = formatRemainingTime(null),
     val estimatedFinishTime: String = "--",
     val currentLayer: Int = 0,
     val totalLayers: Int = 0,

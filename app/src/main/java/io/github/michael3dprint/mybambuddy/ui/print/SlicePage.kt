@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import io.github.michael3dprint.mybambuddy.domain.model.AmsUnit
 import io.github.michael3dprint.mybambuddy.domain.model.BedType
+import io.github.michael3dprint.mybambuddy.domain.model.Spool
 import io.github.michael3dprint.mybambuddy.domain.slicing.ScaleRule
 import io.github.michael3dprint.mybambuddy.ui.common.AppTabRow
 import io.github.michael3dprint.mybambuddy.ui.common.Heading
@@ -58,6 +59,7 @@ internal fun SlicePageContent(
     state: SliceState,
     tab: SliceTab,
     units: List<AmsUnit>,
+    spoolsById: Map<Int, Spool>,
     preview: ByteArray?,
     onChoose: (SliceChoice) -> Unit,
 ) {
@@ -82,7 +84,7 @@ internal fun SlicePageContent(
                 )
             }
             SlicePhase.FAILED, SlicePhase.CLOSED -> Unit
-            SlicePhase.READY -> SliceTabBody(tab, state, units, preview, onChoose)
+            SlicePhase.READY -> SliceTabBody(tab, state, units, spoolsById, preview, onChoose)
         }
         state.message?.let { Text(it, Modifier.politeLive(), color = MaterialTheme.colorScheme.error) }
     }
@@ -169,7 +171,14 @@ private val BAR_ELEVATION = androidx.compose.ui.unit.Dp(3f)
 
 /** One tab's body: Plate (preview and build plate), Filament (AMS slots and presets), Process (printer and process presets), Options. */
 @Composable
-private fun SliceTabBody(tab: SliceTab, state: SliceState, units: List<AmsUnit>, preview: ByteArray?, onChoose: (SliceChoice) -> Unit) {
+private fun SliceTabBody(
+    tab: SliceTab,
+    state: SliceState,
+    units: List<AmsUnit>,
+    spoolsById: Map<Int, Spool>,
+    preview: ByteArray?,
+    onChoose: (SliceChoice) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space.m)) {
         when (tab) {
             SliceTab.PLATE -> {
@@ -183,7 +192,7 @@ private fun SliceTabBody(tab: SliceTab, state: SliceState, units: List<AmsUnit>,
                     )
                 }
             }
-            SliceTab.FILAMENT -> FilamentTab(state, units, onChoose)
+            SliceTab.FILAMENT -> FilamentTab(state, units, spoolsById, onChoose)
             SliceTab.PROCESS -> {
                 state.printer?.let { Text("Printer preset: ${it.name}") }
                 PrintChoiceField(
@@ -203,12 +212,12 @@ private fun SliceTabBody(tab: SliceTab, state: SliceState, units: List<AmsUnit>,
 }
 
 @Composable
-private fun FilamentTab(state: SliceState, units: List<AmsUnit>, onChoose: (SliceChoice) -> Unit) {
+private fun FilamentTab(state: SliceState, units: List<AmsUnit>, spoolsById: Map<Int, Spool>, onChoose: (SliceChoice) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space.m)) {
         state.slots.forEach { slot ->
             if (slot.usedInPlate) {
                 Heading("Filament ${slot.slotId}: ${slot.type}, from the AMS", style = MaterialTheme.typography.titleSmall)
-                AmsTilePicker(units, state.ams[slot.slotId]?.tray) { tray ->
+                AmsTilePicker(units, spoolsById, state.ams[slot.slotId]?.tray) { tray ->
                     state.loaded.firstOrNull { it.tray == tray }?.let { onChoose(SliceChoice.AmsSlot(slot.slotId, it)) }
                 }
                 if (state.ams[slot.slotId] == null) Text("Tap a loaded slot.", style = MaterialTheme.typography.bodySmall)
@@ -286,7 +295,7 @@ private val MIN_TARGET = androidx.compose.ui.unit.Dp(48f)
  * while the slice flow is closed; the print flow itself draws the same pieces inside its own scaffold.
  */
 @Composable
-fun SlicePageDialog(flow: SliceFlow, state: SliceState, units: List<AmsUnit>, preview: ByteArray?) {
+fun SlicePageDialog(flow: SliceFlow, state: SliceState, units: List<AmsUnit>, spoolsById: Map<Int, Spool>, preview: ByteArray?) {
     if (state.phase == SlicePhase.CLOSED) return
     var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(SliceTab.PLATE) }
     androidx.compose.ui.window.Dialog(
@@ -304,7 +313,7 @@ fun SlicePageDialog(flow: SliceFlow, state: SliceState, units: List<AmsUnit>, pr
                 bottomBar = { SliceBottomBar(state, flow::start, flow::close) },
             ) { padding ->
                 Column(Modifier.padding(padding).padding(Dimens.Space.l).verticalScroll(rememberScrollState())) {
-                    SlicePageContent(state, tab, units, preview, flow::choose)
+                    SlicePageContent(state, tab, units, spoolsById, preview, flow::choose)
                 }
             }
         }

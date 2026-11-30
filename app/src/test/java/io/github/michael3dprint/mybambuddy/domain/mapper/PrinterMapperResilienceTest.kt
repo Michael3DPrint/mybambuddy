@@ -32,9 +32,9 @@ class PrinterMapperResilienceTest {
         assertEquals("--", printer.layerFormatted)
         assertFalse(printer.hasHmsWarning)
         assertEquals(0, printer.hmsCount)
-        assertEquals("--°C", printer.temperatures.formattedNozzle)
-        assertEquals("--°C", printer.temperatures.formattedBed)
-        assertEquals("--°C", printer.temperatures.formattedChamber)
+        assertEquals("-- °C", printer.temperatures.formattedNozzle)
+        assertEquals("-- °C", printer.temperatures.formattedBed)
+        assertEquals("-- °C", printer.temperatures.formattedChamber)
     }
 
     @Test
@@ -66,9 +66,9 @@ class PrinterMapperResilienceTest {
         assertEquals(45, status.currentLayer)
         assertEquals(100, status.totalLayers)
         assertEquals("Layer 45 of 100", status.layerFormatted)
-        assertEquals("215°C", status.temperatures.formattedNozzle)
-        assertEquals("60°C", status.temperatures.formattedBed)
-        assertEquals("35°C", status.temperatures.formattedChamber)
+        assertEquals("215 °C", status.temperatures.formattedNozzle)
+        assertEquals("60 °C", status.temperatures.formattedBed)
+        assertEquals("35 °C", status.temperatures.formattedChamber)
         assertTrue(status.hasHmsWarning)
         assertEquals(1, status.hmsCount)
         assertEquals("HMS_0100", status.hmsErrors.first().code)
