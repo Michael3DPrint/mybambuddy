@@ -15,7 +15,7 @@ Existing departures are listed in an allowlist with a reason, and each fix in OI
   A word in a comment does not count.
   A Kotlin file is written with its `.kt` extension, in prose and in diagrams, and that file must exist.
 - Names inside `text` diagram fences are checked as well as names in backticks, and `docs/OPEN_ITEMS.md` is scanned as well as the designs and the engineering standards.
-- Rules that must have one home (tag ID cleaning, colour hex reading, temperature and time-left text, and the others in the list below) are one mechanism: a list of patterns, each with the one file allowed to contain it.
+- Rules that must have one home (tag ID cleaning, color hex reading, temperature and time-left text, and the others in the list below) are one mechanism: a list of patterns, each with the one file allowed to contain it.
   Rejected: a general copy detector over function bodies, because it finds many harmless matches and its threshold would need tuning.
 - A design numbered 53 or higher has a "Facts shown" table and a "Live check" line.
   Older designs gain them when they are next changed; making that automatic needs history the test cannot see, so it is checked in review.
@@ -79,7 +79,7 @@ The patterns that must have one home, each with its home file decided when built
 | Rule | Pattern found in | Home |
 |---|---|---|
 | Tag and tray ID cleaning | `filter { it.isLetterOrDigit() }.uppercase()` | one function in the domain layer |
-| Colour hex reading | `removePrefix("#")` on a colour | one function in the domain layer |
+| Color hex reading | `removePrefix("#")` on a color | one function in the domain layer |
 | Temperature text | `°C` in a string | one formatting function |
 | Time left text | `m left` in a string | `formatRemainingTime` |
 | Amount left text | ` g left` in a string | one formatting function |

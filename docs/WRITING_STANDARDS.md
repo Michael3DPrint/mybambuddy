@@ -29,7 +29,8 @@ The rules are written for AI agents and humans alike: each one is specific, and 
    If a sentence would not change what a reader does, delete it.
 6. **Write plainly.**
    Use American English, active voice and sentence case for headings.
-   Use short sentences.
+   Use short sentences, and make every sentence a complete thought with a subject and a verb.
+   A bullet may finish the sentence that introduces its list; a bullet that stands alone is a full sentence.
    Avoid marketing words such as "robust", "seamless", "powerful" and filler such as "it is worth noting".
    Define a term once, then use it the same way everywhere.
 7. **Give each fact one home.**
@@ -78,6 +79,8 @@ Sentence, good: "The network scan uses its own client, which never carries the A
   Leave no trailing whitespace.
   Use LF line endings.
 - Keep tables for reference data only (a short list of options, fields or endpoints), not for prose.
+- Show a screen as an SVG or PNG mock in `docs/images`, at most 40 KB, with alt text, drawn with placeholder data and never a real name, address or serial number.
+  Put one mock next to the text it illustrates, and link to `docs/SCREENS.md` instead of repeating a picture (design 57).
 
 ## Document types
 
@@ -126,6 +129,7 @@ Then remove the file, its row in the document map in `docs/PROJECT_OVERVIEW.md`,
 - After you edit this file, start a new conversation so agents pick up the change.
 - The build checks part of this:
   - the Markdown format rules in the Formatting section;
+  - relative links and images that must resolve, image alt text and size, and unused images (design 57);
   - class names in backticks and in diagrams that the code must declare, and file names that must exist;
   - no line citations or test counts, and every design and guide in the document map.
 - From design 53 on, the build also checks the Facts shown table, that one fact has one formatter across designs, and the Live check line.

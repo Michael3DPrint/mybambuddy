@@ -2,7 +2,7 @@
 
 The Diagnostics group on a printer's Tools tab has a "Connection diagnostics" section.
 A tap on Run calls Bambuddy's `GET printers/{id}/diagnostic`, where the server probes the printer, and the app shows one row per check with a short fix.
-Built.
+The design is built.
 The reply shape follows the Bambuddy 1.3.0 source (`backend/app/schemas/printer.py` and `backend/app/services/printer_diagnostic.py`).
 Not verified: a call against a live server.
 
@@ -43,7 +43,7 @@ DiagnosticsGroup / DiagnosticsSection (Run tap)
   -> DiagnosticsSection rows: DiagnosticAdvice.forCheck(id, status) -> title and fix
 ```
 
-Nothing is cached.
+The report is never cached.
 
 ## Behavior
 
@@ -58,5 +58,5 @@ Nothing is cached.
 
 ## Tests
 
-Mapper (full reply, missing fields, unknown id and status, over 20 checks, empty list), `DiagnosticAdvice` (titles, fixes only for FAIL and WARN), repository against a mock server, and view model states.
+The tests cover the mapper (full reply, missing fields, unknown id and status, over 20 checks, empty list), `DiagnosticAdvice` (titles, fixes only for FAIL and WARN), the repository against a mock server, and the view model states.
 The look of the section is not covered by unit tests.

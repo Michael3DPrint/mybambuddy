@@ -2,7 +2,7 @@
 
 The Setup and Settings screens warn when the server address is plain http to a host outside a private network.
 The app does not block such a connection: the manifest and the network security config allow cleartext app-wide, because a network security config matches domain names, not IP ranges.
-Source: https://developer.android.com/privacy-and-security/security-config.
+The Android documentation describes this limit: https://developer.android.com/privacy-and-security/security-config.
 The warning is built; blocking plain http to a public host is not built (see OI-06).
 
 ## Decisions
@@ -30,5 +30,5 @@ How the warning looks only shows on a device.
 
 ## Open work
 
-Refusing plain http to a public host unless a Settings switch allows it: OI-06 in [OPEN_ITEMS.md](../OPEN_ITEMS.md).
+OI-06 in [OPEN_ITEMS.md](../OPEN_ITEMS.md) tracks refusing plain http to a public host unless a Settings switch allows it.
 If built, the check must run before the request carries the API key.

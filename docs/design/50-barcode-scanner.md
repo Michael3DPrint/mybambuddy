@@ -2,7 +2,7 @@
 
 The scan button opens Google's code scanner configured for the codes the app understands, with auto-zoom on and its module requested at install time.
 The scanner's answer says whether a code was read, the owner cancelled, or the scanner failed, so a failure is shown with a reason instead of looking like a cancel.
-Not built; the open item is OI-63.
+The design is not built; the open item is OI-63.
 
 ## Decisions
 
@@ -11,7 +11,7 @@ Not built; the open item is OI-63.
 - The scanner accepts the retail formats EAN-13, EAN-8, UPC-A and UPC-E, and QR codes.
   Retail codes carry a product barcode, and QR carries the JSON that `BarcodeParser` reads.
   Other formats are not accepted, because the parser would only turn them into a search phrase.
-- Auto-zoom is on.
+- The scanner turns auto-zoom on.
   Google's code scanner leaves it off by default and offers it from version 16.1.0, which the app uses (read from Google's documentation and the version catalog).
 - The manifest declares the scanner module (`com.google.mlkit.vision.DEPENDENCIES` with `barcode_ui`), so Google Play services downloads it when the app is installed from the Play Store.
   Without it the module downloads on first use, which fails when the phone is offline then (Google's documentation).

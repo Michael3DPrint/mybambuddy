@@ -2,7 +2,7 @@
 
 A file that has no G-code for the printer, such as a MakerWorld project, can be sliced from the print review through Bambuddy's slicer.
 The review shows "Slice for <model>"; the slice page (design 40) collects the choices, `SliceFlow` sends one slice request and polls the job, and the sliced file opens in the normal review.
-Built; it writes only a new library file in Bambuddy and never touches the printer.
+The design is built; it writes only a new library file in Bambuddy and never touches the printer.
 No real slice has been run on the owner's slicer, so the real result, the progress keys and the X2D presets are unverified (OI-53).
 
 ## Decisions

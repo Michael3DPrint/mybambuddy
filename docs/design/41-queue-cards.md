@@ -3,7 +3,7 @@
 Each queue job is a card with a small picture of the model, its name, status, the slicer's estimate and any reason it cannot start.
 A waiting job has one filled "Start now" button and a three-dot More menu that holds Move up, Move down and, after a divider, the two destructive actions.
 The whole card opens the job page (design 42).
-Built.
+The design is built.
 
 ## Decisions
 

@@ -3,7 +3,7 @@
 The print flow of design 35 starts from two places: the Print button on a printer's overview when nothing is active, and the Print a file button on the queue.
 It takes a file from the phone or a MakerWorld link that Bambuddy downloads.
 The overview header shows the printer name with the printer type beside it.
-Built; what is not built is listed in OI-53.
+The design is built; what is not built is listed in OI-53.
 
 ## Decisions
 

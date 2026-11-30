@@ -36,6 +36,17 @@ Bambuddy is licensed separately (AGPL-3.0) and is not part of this repository.
 - Alerts, maintenance reminders, history and statistics, a home-screen widget, and offline views of the last data.
 - Setup help inside the app: Docker and Home Assistant OS guides, a welcome screen with checks, a way to find Bambuddy on your Wi-Fi, and troubleshooting pages linked from errors.
 
+## Screens
+
+<p>
+<img src="docs/images/printers.svg" alt="Printers tab with one printing printer that has a notice" width="31%">
+<img src="docs/images/printer-detail.svg" alt="A printer page with the camera, progress and the printer notice card" width="31%">
+<img src="docs/images/spools.svg" alt="The Filament tab with a list of spools" width="31%">
+</p>
+
+The AMS slot sheet and the load flow are on [the screens page](docs/SCREENS.md).
+These are mocks with placeholder data, not screenshots.
+
 ## Requirements
 
 - A running Bambuddy server with your printer added (the app needs its address, and an API key if you have turned sign-in on).
@@ -69,13 +80,10 @@ After you add or upgrade a dependency, regenerate the file:
 
 ## Contributing, and agents
 
-Read `AGENTS.md` first, then `docs/PROJECT_OVERVIEW.md` (reading order and document map).
-The rules are in `docs/ENGINEERING_STANDARDS.md`.
-The build enforces several of them: no `!!`, files at most 400 lines, public declarations documented, no dead code, no real server address anywhere.
-It also enforces the UI patterns in `docs/design/48-ui-patterns-and-setup-help-layout.md`.
+Read `AGENTS.md` first, then `docs/PROJECT_OVERVIEW.md`, which has the reading order and the document map.
+The code rules, the build checks and the definition of done are in `docs/ENGINEERING_STANDARDS.md`.
 New behavior starts with a design note in `docs/design/`.
-A change is done only when the check command above is green.
-Live status is `docs/OPEN_ITEMS.md`, history is `docs/TASK_LEDGER.md`, and released versions are in `CHANGELOG.md`.
+Live status is in `docs/OPEN_ITEMS.md`, finished work is in `docs/TASK_LEDGER.md`, and released versions are in `CHANGELOG.md`.
 
 Never commit a server address, API key, personal name or machine-generated identity.
 A secrets scanner such as gitleaks in a pre-commit hook is recommended.

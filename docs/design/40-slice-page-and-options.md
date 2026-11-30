@@ -3,7 +3,7 @@
 The slice page is a full page inside the print flow with four tabs: Plate, Filament, Process and Options.
 The Options tab holds three slicer switches and a scale from 10 to 400 percent.
 Bambuddy's slice request has no scale field, so a scaled slice first makes a scaled copy of the 3MF on the phone.
-Built; no scaled slice has been printed on a real printer.
+The design is built; no scaled slice has been printed on a real printer.
 
 ## Decisions
 

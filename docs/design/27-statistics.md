@@ -3,7 +3,7 @@
 A collapsed card at the top of the History list expands to show print counts, hours and grams for a chosen period: this month (default), the last 30 days, or all time.
 It reads `GET archives/stats` only and has no offline copy; without the server it shows the error with Retry.
 The card is part of the list, so it appears only when the History list has entries.
-Built.
+The design is built.
 
 ## Decisions
 

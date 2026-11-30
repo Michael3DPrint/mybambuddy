@@ -2,7 +2,7 @@
 
 The Retrofit layer is one small interface per area instead of one large one, so each repository depends only on the calls it uses.
 Each interface is built by `ApiClient.createService`, and the connection test builds its own pair from a temporary client.
-Built.
+The design is built.
 
 ## Decisions
 

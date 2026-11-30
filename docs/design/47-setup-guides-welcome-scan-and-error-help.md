@@ -3,7 +3,7 @@
 The app carries its own setup help.
 It has install guides for Bambuddy, Spoolman, the slicer sidecar and Tailscale (Docker and Home Assistant OS), a welcome screen with read-only phone checks, Find Bambuddy on the home Wi-Fi, and a Help link on setup errors.
 The app never installs or changes anything on the server; it shows steps, runs read-only checks and opens links.
-Built, except the printer scan and some Help links; see OI-59.
+The design is built, except the printer scan and some Help links; see OI-59.
 
 ## Decisions
 
@@ -143,11 +143,10 @@ Not verified, and shown as "not confirmed" on the pages where it matters:
   - every `ErrorKind` maps to a page or the index, and shared text holds titles and links only.
 - Unit tests cover the subnet host list, the health fingerprint, the finder with a fake probe, `WelcomeViewModel`, and every row of the verdict table.
 - `OkHttpHealthProbe` has no unit test.
-- Not testable here: the checks and the sweep on a real phone with Tailscale.
+- The checks and the sweep cannot be tested here on a real phone with Tailscale.
 
 ## Open work
 
 The printer scan through Bambuddy's discovery routes is not built.
 It is a server action, so it would run only after the user confirms the subnet shown.
-Help links on the Spoolman "not connected" message and the filament catalog error, and the local-network permission outside the welcome and Find Bambuddy screens, are also open.
-See OI-59.
+Help links on the Spoolman "not connected" message and the filament catalog error, and the local-network permission outside the welcome and Find Bambuddy screens, are also open, and OI-59 tracks them.

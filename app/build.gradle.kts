@@ -131,7 +131,7 @@ tasks.withType<Test>().configureEach {
     timeout.set(Duration.ofMinutes(5))
     // The standards and document tests read these files as text, so a change to any of them must re-run the tests (design 53).
     inputs.files(
-        fileTree("../docs") { include("**/*.md", "**/*.txt") },
+        fileTree("../docs") { include("**/*.md", "**/*.txt", "**/*.svg", "**/*.png") },
         "../README.md",
         "../AGENTS.md",
         "../CHANGELOG.md",

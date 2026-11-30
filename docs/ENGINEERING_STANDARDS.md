@@ -15,7 +15,7 @@ It contains:
 3. **Data-flow diagram**: which screen goes through which ViewModel, repository and API call or storage, and which model flows back.
 4. **Write-up**: goal, decisions and why, alternatives rejected, risks, open questions, test plan.
 
-Then code.
+The code is written after the design is shown.
 Tiny bug fixes (a few lines, no new behavior) are exempt.
 A change to a reviewed feature updates its design in the same change, so the design always matches the code.
 A design carries no status; live status is in `docs/OPEN_ITEMS.md`.
@@ -98,7 +98,7 @@ Flow: `server JSON -> DTO (data/api/dto) -> mapper -> domain model (domain/model
   The camera client reads for 20 s.
   The diagnostics client waits longer (45 s read, 60 s whole call) because the server waits for the printer (design 20).
   A health probe of a network scan uses its own client with sub-second limits.
-  No unbounded waits.
+  Every wait has a limit.
 - **Retries.**
   Only for idempotent reads, bounded.
   `ReadRetryInterceptor` repeats a dropped GET or HEAD once (a closed keep-alive connection).
@@ -218,6 +218,7 @@ Do not say "done" for more than you checked.
    - A real server address in a tracked file; `File.kt 123` line citations and test counts in live documents.
    - A finished open item with no ledger row; a design or guide missing from the document map.
    - An endpoint missing from the API map; a tab row built outside the shared one; an error shown without the Help link; Markdown that breaks the format rules; a comment that cites a missing design or a closed item.
+   - A rule written outside its one home; a document name the code does not declare; a new design without its Facts shown table or Live check line (design 53).
 3. New logic has unit tests; a bug fix has a test that fails without the fix; a new ViewModel has its test class in the same change.
 4. `docs/OPEN_ITEMS.md` and `docs/TASK_LEDGER.md` are updated in the same change (section 5).
 5. A claim in a document or a message is only as wide as what was checked.

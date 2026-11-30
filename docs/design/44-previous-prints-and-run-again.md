@@ -2,7 +2,7 @@
 
 The queue page has a Queue tab and a Previous prints tab, for all printers and for each printer.
 Previous prints lists Bambuddy's archive and offers Run again, which opens the print review with the archive as the file and stages a new job with `archive_id`.
-Built; a real Run again, paging past the first page and archives of prints started elsewhere have not been run against a server.
+The design is built; a real Run again, paging past the first page and archives of prints started elsewhere have not been run against a server.
 
 ## Decisions
 

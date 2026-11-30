@@ -8,12 +8,8 @@ This file gives the architecture, the data flow between areas, the safety model 
 
 ## What the app does
 
-- **Printers:** status, camera, plain-language HMS errors, light, pause, resume, cancel, speed, and Remote control (Developer LAN mode) shown as Full or Limited.
-- **Print from the phone:** a file or a MakerWorld link, the slice page, review with the slicer's estimate, then add to the queue or start.
-- **Queue:** cards with a picture, a job page to change settings or re-slice, previous prints and run again.
-- **Filament:** spool inventory, catalogue search, barcode and NFC (OpenTag3D on NTAG215), AMS units with humidity and drying, loading spools into slots.
-- **Care:** alerts, maintenance, low-stock and usage, history and statistics, a home-screen widget, offline views and a tablet layout.
-- **Setup:** a welcome screen, Setup help with Docker and Home Assistant OS guides, and Find Bambuddy on the home Wi-Fi.
+`README.md` lists the features in user terms.
+The areas are printers, print from the phone, the queue, filament and the AMS, alerts and care, and setup help.
 
 ## Architecture
 
@@ -71,8 +67,9 @@ Layers depend in one direction: screens on view models, view models on `domain/r
 3. A repository gate (`PrinterToolGate`, implemented by `DeveloperModeGuard` over `ReadinessCheck`) re-reads state right before a command and refuses with a reason; it fails open when the state cannot be read.
 4. A slot change uses a stricter preflight (`SlotLoadPolicy`) that fails closed and re-reads state right before the write.
 5. Control calls are single attempts and are never retried.
-6. After a slot change the slot is read back and the user is told what it shows.
-7. An HTTP 200 alone is never reported as "worked".
+6. A slot change waits for the owner to put the spool in and tap Loaded, which is the confirmation (design 55).
+7. After a slot change the slot is read back and the user is told what it shows.
+8. An HTTP 200 alone is never reported as "worked".
 
 ## External systems
 
@@ -80,9 +77,8 @@ Layers depend in one direction: screens on view models, view models on `domain/r
   Print control is `print/pause`, `print/resume` and `print/stop`.
   `remaining_time` is in minutes.
   The camera snapshot and stream need a short-lived token when authentication is on.
-- **Slot assignment is not only a record.** The assign endpoints save a record, then push type, colour, temperatures and a calibration reset to the printer over MQTT.
-  A refused push does not fail the HTTP call, so success means "saved".
-  See design 10.
+- **Slot assignment is not only a record.** The assign endpoints save a record, then push type, color, temperatures and a calibration reset to the printer over MQTT.
+  A refused push does not fail the HTTP call, so success means "saved" (design 10).
 - **Developer LAN mode** off means the printer rejects commands; reading status still works.
 - **Busy states** are PREPARE, SLICING, RUNNING and PAUSE.
   IDLE, FINISH and FAILED are safe.
@@ -92,7 +88,7 @@ Layers depend in one direction: screens on view models, view models on `domain/r
 
 ## Decisions that shape the code
 
-- Use Bambuddy's Spoolman passthrough, not Spoolman directly, except for the read-only SpoolmanDB catalogue search: one address and one set of credentials.
+- Use Bambuddy's Spoolman passthrough, not Spoolman directly, except for the read-only SpoolmanDB catalog search: one address and one set of credentials.
 - Write OpenTag3D tags to NTAG215, because Spoolman links tags by UID and the format does not matter to it.
 - Implement the offline view as decorators over the repositories; never cache or replay a control action.
 - Block slot changes outright during a print, with an RFID spool, or with Developer LAN mode off, because prevention is wanted over warnings.
@@ -121,8 +117,8 @@ Reading order for a newcomer: `README.md`, this file, `docs/ENGINEERING_STANDARD
 | `README.md` | what the app is, its limits and how to build it |
 | `AGENTS.md` | instructions for AI agents; `CLAUDE.md` imports it |
 | `SECURITY.md` | how to report a problem, the design limits and the scans |
-| `THIRD_PARTY_NOTICES.md` | licences of the libraries the app ships |
-| `LICENSE` | the Apache-2.0 licence |
+| `THIRD_PARTY_NOTICES.md` | licenses of the libraries the app ships |
+| `LICENSE` | the Apache-2.0 license |
 | `docs/PROJECT_OVERVIEW.md` | this file |
 | `docs/ENGINEERING_STANDARDS.md` | code rules, the definition of done and the build checks |
 | `docs/WRITING_STANDARDS.md` | how documents are written |
@@ -130,6 +126,7 @@ Reading order for a newcomer: `README.md`, this file, `docs/ENGINEERING_STANDARD
 | `docs/TASK_LEDGER.md` | finished work |
 | `CHANGELOG.md` | what each released version contains |
 | `version.properties` | the one place the version number lives |
+| `docs/SCREENS.md` | mocks of the main screens, linked to their designs |
 | `docs/API_MAP.md` | every endpoint the app calls and how errors reach the screen |
 | `docs/FILAMENT_RESEARCH.md` | verified facts about the filament APIs |
 | `docs/guides/INSTANT_ALERTS.md` | steps to set up instant alerts |
@@ -188,6 +185,7 @@ Reading order for a newcomer: `README.md`, this file, `docs/ENGINEERING_STANDARD
 | `docs/design/54-versioning.md` | Versioning |
 | `docs/design/55-insert-then-load.md` | Insert the spool, then load |
 | `docs/design/56-camera-reconnect.md` | Live camera reconnects |
+| `docs/design/57-display-mocks.md` | Display mocks and document link checks |
 | `docs/design/filament-ams-drying-nfc-barcode.md` | Filament tab: spools, AMS, drying, NFC tags and barcode |
 
 ## Glossary

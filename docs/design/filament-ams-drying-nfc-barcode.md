@@ -3,7 +3,7 @@
 The Filament tab has two sections: Spools (list, add, detail) and AMS & Drying.
 Spools can be added by hand, from the product catalog, or by scanning a barcode or QR code.
 A spool can get an OpenTag3D NFC tag, and a scanned tag opens its spool or loads it into an AMS slot.
-Built.
+The design is built.
 Slot loading rules are in design 9 and design 33, spool locations in design 49.
 
 ## Decisions
@@ -23,6 +23,8 @@ Slot loading rules are in design 9 and design 33, spool locations in design 49.
 
 ## Design
 
+![The Filament tab with a list of spools, their remaining grams and where each is kept](../images/spools.svg)
+
 Filament tab:
 
 ```text
@@ -32,8 +34,8 @@ Filament tab:
  AMS & Drying: one card per AMS unit: humidity, temperature, slots, drying panel
 ```
 
-Add spool sheet: a scan button, a catalog search box (results fill the form), then brand, material, type, color name, color hex and net weight.
-Spool detail sheet: remaining grams, usage list, Weigh (only when the Spoolman inventory is in use), Load into AMS, then Write NFC tag with the linked tag or "No NFC tag linked yet" (without NFC, a note says so).
+The Add spool sheet has a scan button, a catalog search box (results fill the form), then brand, material, type, color name, color hex and net weight.
+The spool detail sheet shows the remaining grams, the usage list, Weigh (only when the Spoolman inventory is in use), Load into AMS, and Write NFC tag with the linked tag or "No NFC tag linked yet" (without NFC, a note says so).
 
 Add by barcode (`BarcodeResolver`):
 
@@ -66,15 +68,14 @@ Load a scanned spool into a slot:
 
 1. `NfcTagViewModel.requestLoad` emits a request, and `FilamentScreen` passes it to `SlotAssignmentViewModel.beginLoad`.
 2. The user picks a slot, and `SlotAssignmentViewModel.requestLoad` runs the preflight and shows the insert pause (design 55); Loaded runs the warnings and sends when none is raised.
-3. `confirmLoad` sends one assignment after the user confirms.
+3. One assignment is sent: by `confirmInserted` when no warning is raised, or by `confirmLoad` after the user confirms the warnings.
 
 The assignment can reconfigure the slot's type, color and temperatures on the printer (design 9); it does not feed filament.
-A slot can also be filled by scanning a tag for that slot (`SlotNfcScanViewModel`).
+A slot can also be filled by scanning a tag from its slot sheet (`SlotNfcScanViewModel`), which shows the spool first (design 55).
 
-Drying (`AmsDryingControls`): a material preset, temperature in steps of 5 within 45 to 85 °C, duration 1 to 24 h, then a confirmation dialog, then start.
+Drying (`AmsDryingControls`, design 45) offers a material preset, a temperature in steps of 5 within 45 to 85 °C and a duration of 1 to 24 h, then asks for confirmation and starts.
 While drying, the panel shows the state and a Stop button.
 Presets in `DryingPresets`: PLA 55 °C, PETG 65, TPU 70, ABS/ASA 80 and PC 80 for 8 h; PA/Nylon 85 °C for 12 h.
-A unit that cannot dry says so.
 
 Data flow:
 

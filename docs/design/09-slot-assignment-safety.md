@@ -1,14 +1,15 @@
 # 09: Safe AMS slot assignment
 
-Every assignment of a spool to an AMS slot goes through one validation step and one confirmation dialog, because Bambuddy's assign call can reconfigure the physical slot (type, color, temperatures, calibration).
+Every assignment of a spool to an AMS slot goes through one validation step and one confirmation by the owner, because Bambuddy's assign call can reconfigure the physical slot (type, color, temperatures, calibration).
 `SlotLoadPolicy` is a pure object that owns the rules; screens render its result.
-Built; blocking rules for print state and RFID spools are in design 10.
+The design is built; blocking rules for print state and RFID spools are in design 10.
 
 ## Decisions
 
 - One entry point is `SlotAssignmentViewModel.requestLoad`, then the insert pause and `confirmInserted` (design 55), then `confirmLoad`; slot tap, spool detail ("Load into AMS…") and NFC scan all reach it.
-- Always confirm, even with no warnings, because the action can reconfigure hardware, with no "don't ask again".
-  Amended by design 55: the confirmation is the Loaded dialog, which states what will be sent, and `ConfirmLoadDialog` is shown only when the slot raises a warning other than "slot looks empty".
+- Always confirm, because the action can reconfigure hardware, and offer no "don't ask again".
+  The owner's tap on Loaded in the insert dialog is the confirmation, because that dialog states what will be sent (design 55).
+  `ConfirmLoadDialog` is shown as well when the re-read slot raises a warning other than "slot looks empty".
 - Validate twice: `SlotAssignmentViewModel` for fast feedback and `AmsRepositoryImpl.loadSpool` so a bad request is never sent (spool and printer ids above zero, AMS id zero or more, tray 0 to 3).
 - A material mismatch compares names by their letters and digits only, ignoring case, and only when both sides are non-blank.
 - A slot that reports a filament with no spool recorded raises `SlotWarning.OverwritesDetected`.
@@ -20,18 +21,19 @@ Built; blocking rules for print state and RFID spools are in design 10.
 ## Design
 
 ```text
-tap slot ► pick spool   |  spool detail ► "Load into AMS..." ► pick slot  |  NFC scan ► slot
+tap slot ► pick spool  |  spool detail ► "Load into AMS..." ► pick slot  |  NFC scan ► ScanFoundDialog ► Load
                                   v
          SlotAssignmentViewModel.requestLoad(spool, unit, trayId, units)
-         (the owner puts the spool in and taps Loaded, then confirmInserted; design 55)
+            SlotLoadPolicy.validate ► invalid: message, stop
+            SlotLoadPolicy.preflight ► first blocker: message, stop
+            SlotLoadPolicy.assess ► PendingInsert
                                   v
-   SlotLoadPolicy.validate ► invalid: message, stop
-   SlotLoadPolicy.preflight ► first blocker: message, stop
-   SlotLoadPolicy.assess ► PendingAssignment(spool, unit, trayId, SlotLoadAssessment)
-                                  v
-                       ConfirmLoadDialog ── Cancel: nothing sent
-                                  v Load
-      confirmLoad ► AmsRepository.loadSpool (one attempt, never retried)
+              InsertDialog: the owner puts the spool in ── Cancel: nothing sent
+                                  v Loaded
+         confirmInserted ► one fresh slot read, then assess again
+            a warning other than "slot looks empty" ► ConfirmLoadDialog ── Cancel: nothing sent
+                                  v no such warning, or Load
+      AmsRepository.loadSpool (one attempt, never retried)
       AmsRepositoryImpl: validate, fresh AmsApi status read, preflight, then assign
       success: changed event ► AmsViewModel.refresh; slot is read back and the result shown
       error: server message shown

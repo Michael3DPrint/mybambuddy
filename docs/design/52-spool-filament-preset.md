@@ -2,7 +2,7 @@
 
 A spool created from a barcode carries a Bambuddy filament preset: one of the owner's own presets when exactly one fits, else Bambuddy's built-in "Generic" preset for the material.
 The preset decides the filament type and settings the printer shows when the spool is loaded into a slot.
-Not built; the open item is OI-65.
+The design is not built; the open item is OI-65.
 
 ## Decisions
 
@@ -17,7 +17,7 @@ Not built; the open item is OI-65.
   - cloud presets (`GET cloud/settings`, only when the owner is signed in to a cloud);
   - built-in filaments (`GET cloud/builtin-filaments`).
   Each read is optional: one that fails or is empty is skipped, and the spool is still created.
-- Matching is conservative.
+- The match between a barcode and a preset is strict.
   A preset of the owner's own is used only when exactly one candidate names the same material, mentions the brand in its name or vendor field, contains the product words, and has no `@` printer suffix.
   A preset bound to a printer model would configure a slot with a profile another printer lacks, and Bambuddy's spool form leaves that choice to the owner.
 - With no such match, the preset is the built-in "Generic" filament for the material (for example "Generic PLA"), looked up by name in the built-in list, so no preset ID is written into the app.

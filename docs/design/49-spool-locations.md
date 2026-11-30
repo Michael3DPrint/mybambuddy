@@ -2,7 +2,7 @@
 
 The Spools list and the AMS slot sheet show which printer slot each spool is loaded in, for example "AMS 1, slot 3".
 `SpoolLocations` builds the text for the Spools list; the slot sheet builds its per-slot wording with `whereLoaded` from the same AMS units.
-Built; it reads only and sends nothing to the printer.
+The design is built; it reads only and sends nothing to the printer.
 
 ## Decisions
 
@@ -39,7 +39,7 @@ Built; it reads only and sends nothing to the printer.
 - In the slot sheet, `whereLoaded` says "In this slot" for the tapped slot and "In AMS 1 slot 4" for others.
 - The slot sheet's current-filament line also names the inventory spool when one is linked.
 - A loaded spool whose slot differs from it (`SlotMismatchRule.mismatchesBySpool`) shows one short line under its location, such as "Weight mismatch · Check details".
-  `SlotMismatchText.cardNote` builds it from what differs: material, colour, weight, or a comma list of them.
+  `SlotMismatchText.cardNote` builds it from what differs: material, color, weight, or a comma list of them.
   The slot sheet has the full wording (design 32).
 
 ## Tests

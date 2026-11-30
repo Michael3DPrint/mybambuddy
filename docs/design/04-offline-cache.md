@@ -2,7 +2,7 @@
 
 When the server or the network is unreachable, the app shows the last saved printers, AMS, spools, maintenance, queue and first history page, marks them as old and disables controls.
 One `CachedSource` holds the rules and every `CachingXRepository` uses it; `ConnectivityStatus` drives the banner.
-Built; design 16 holds the wider caching policy.
+The design is built; design 16 holds the wider caching policy.
 
 ## Decisions
 
@@ -40,7 +40,7 @@ SpoolWeighViewModel and PrinterDetailViewModel read it to refuse actions
 
 ## Behavior
 
-- Max age per cache (`CacheAges`): printers, AMS and queue one hour; history 30 days; spools and maintenance the 7-day default of `JsonCacheStore`.
+- Each cache has a maximum age (`CacheAges`): one hour for printers, AMS and the queue, 30 days for history, and the 7-day default of `JsonCacheStore` for spools and maintenance.
 - Printer saves are at most 30 seconds apart because the list is re-emitted on every poll.
 - History caches only the first page; later pages return the real error.
 - The banner has no Retry button; pull-to-refresh and the refresh buttons retry.

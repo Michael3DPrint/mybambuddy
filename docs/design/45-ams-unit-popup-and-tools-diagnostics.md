@@ -3,7 +3,7 @@
 Each AMS unit on the printer page is one outlined box whose name and gear open a popup with the unit's humidity, temperature and drying controls.
 The Tools tab has an AMS section per unit and one Diagnostics section that groups the connection test, Remote control and Slicing.
 AMS drying is also on the Filament tab ("AMS & Drying"); all three places share one status line and one drying panel.
-Built; the look, TalkBack and a real drying start have not been checked on a phone.
+The design is built; the look, TalkBack and a real drying start have not been checked on a phone.
 
 ## Decisions
 
@@ -45,7 +45,7 @@ Built; the look, TalkBack and a real drying start have not been checked on a pho
 - The unit name is a 48 dp button with a gear; its spoken name is "AMS 1 settings".
 - A unit that cannot dry says so.
   Nothing starts without the confirmation.
-- The AMS section status (`SectionStatuses.ams`): a drying error is red; checking, drying (with the time left) and cooling are green; stopping is neutral; otherwise the humidity, or neutral "Humidity not reported".
+- The AMS section status (`SectionStatuses.ams`) is red for a drying error, green while checking, drying (with the time left) or cooling, and neutral while stopping; otherwise it shows the humidity, or a neutral "Humidity not reported".
 - The Diagnostics header (`SectionStatuses.group`) is the worst of its parts: red with a count if any needs attention, amber if any needs a look, neutral if any is not checked yet, else good.
 - The Remote control line on the printer card opens the Tools tab, where Remote control sits inside Diagnostics.
 - `FilamentScreen` refreshes the AMS list and shows the message after a drying start or stop; the printer page and Tools do not collect those events.

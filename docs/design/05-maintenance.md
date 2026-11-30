@@ -2,7 +2,7 @@
 
 Each printer's Maintenance tab lists its upkeep items with progress and due state and lets the user mark an item done; printer cards show a "Maintenance: N due" or "Maintenance: N soon" badge.
 Defining maintenance types stays in Bambuddy.
-Built; marking done is a write that is confirmed, sent once and refused while offline.
+The design is built; marking done is a write that is confirmed, sent once and refused while offline.
 
 ## Decisions
 
@@ -47,5 +47,5 @@ AlertRunner -> getOverview -> DueState.DUE items -> AlertRules (design 01)
 
 `MaintenanceRepositoryTest` covers parsing, due-state mapping, clamping and the perform request.
 `MaintenanceViewModelTest` covers loading and offline refusal; `MaintenanceBadgeTest` covers the badge.
-The two routes are not verified against Bambuddy's source.
+The two maintenance routes, the overview and mark done, are not verified against Bambuddy's source.
 The screens' look is only visible on a device.

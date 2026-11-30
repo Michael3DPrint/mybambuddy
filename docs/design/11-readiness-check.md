@@ -3,7 +3,7 @@
 The readiness check says which PrintDeck tools work on each printer, from the status Bambuddy already reports.
 Each printer is in one of five modes: FULL (Developer LAN mode on), LIMITED (off), UNVERIFIED (not reported), OFFLINE, or UNKNOWN (status unreadable).
 One pure evaluator decides the mode and the state of every tool, so the printer card, the Tools tab and the repository gates cannot disagree.
-Built; it reads only (GET) and never sends a command.
+The design is built; it reads only (GET) and never sends a command.
 
 ## Decisions
 

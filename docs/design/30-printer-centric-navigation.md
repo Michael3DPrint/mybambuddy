@@ -3,7 +3,7 @@
 Anything that belongs to one printer lives on that printer's page: its queue, its upkeep and its tools.
 The bottom bar holds the app-wide tabs: Printers, Queue (all printers), Filament, History and Settings.
 Each printer card shows its own Remote control line (the Developer LAN mode state), which opens that printer's Tools tab.
-Built; the tabs of the printer page are described in designs 32 and 37.
+The design is built; the tabs of the printer page are described in designs 32 and 37.
 
 ## Decisions
 

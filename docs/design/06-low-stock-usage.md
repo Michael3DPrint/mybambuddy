@@ -2,7 +2,7 @@
 
 `LowStockPolicy` is the one definition of "running low" for the spool list, the spool detail sheet, the AMS slot tiles and the alerts.
 The spool detail sheet also lists how a spool was used.
-Built; the usage reply shape is only partly verified against a live server, so every field is optional.
+The design is built; the usage reply shape is only partly verified against a live server, so every field is optional.
 
 ## Decisions
 

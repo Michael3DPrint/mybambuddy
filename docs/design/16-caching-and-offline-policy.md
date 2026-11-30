@@ -2,7 +2,7 @@
 
 Read-only data is saved after each live success and served when the server cannot be reached.
 Control actions, printer status and secrets are never cached, and the background alert check never reads saved data.
-Built.
+The design is built.
 
 ## Decisions
 

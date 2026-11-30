@@ -1,7 +1,7 @@
 # 15: UI tokens and shared components
 
 Screens take spacing, shape, type, loading and empty states from one token layer in `ui/theme` and a few components in `ui/common`, so the same thing looks the same everywhere.
-Built; the Printers and Filament lists do not yet fade between loading, error and content (OI-23).
+The design is built; the Printers and Filament lists do not yet fade between loading, error and content (OI-23).
 
 ## Decisions
 
@@ -12,7 +12,7 @@ Built; the Printers and Filament lists do not yet fade between loading, error an
 - Motion explains a change and never decorates; the skeleton pulse stands still when the system animation scale is off.
 - Dynamic (wallpaper) color is a switch in the Appearance settings and is off by default, so the teal brand holds.
   The fixed status palette in `LocalStatusColors` does not follow the wallpaper.
-- Rejected: a custom font (an asset and a licence for little gain), expressive Material 3 shapes (this is a dense dashboard), a design-system module (a few shared files in `ui/common` are enough).
+- Rejected: a custom font (an asset and a license for little gain), expressive Material 3 shapes (this is a dense dashboard), a design-system module (a few shared files in `ui/common` are enough).
 
 ## Design
 
@@ -69,4 +69,4 @@ Theme data flow:
 
 ## Open work
 
-The fade between loading, error and content on the Printers and Filament lists: OI-23.
+OI-23 tracks the fade between loading, error and content on the Printers and Filament lists.

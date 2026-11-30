@@ -3,7 +3,7 @@
 One resizable, read-only home-screen widget lists up to three printers with name, state, progress bar, time left and the time of the data.
 Each printer sits in its own rounded box under a "Printers" title, so the tap target is visible.
 The widget draws a saved snapshot and never reads the server itself; a 15-minute worker, the refresh button and the app's own printer reads keep the snapshot current.
-Built.
+The design is built.
 
 ## Decisions
 

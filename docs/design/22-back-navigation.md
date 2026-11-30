@@ -2,7 +2,7 @@
 
 The system Back button goes to the previous page instead of closing the app.
 `BackPolicy.onBack(route, tab)` is a pure rule that `MainActivity` wires to a Compose `BackHandler`.
-Built.
+The design is built.
 
 ## Decisions
 

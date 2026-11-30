@@ -2,7 +2,7 @@
 
 Print a sliced 3MF from a file on the phone or from a MakerWorld link, through the user's own Bambuddy server.
 The app uploads or imports the file into Bambuddy's library, shows a review with checks, creates a staged queue item, and starts it only after a separate confirmed tap.
-Built; the plate-type check, an options screen, an SD-card warning and receiving a file from the Share sheet are not built (see OI-53).
+The design is built; the plate-type check, an options screen, an SD-card warning and receiving a file from the Share sheet are not built (see OI-53).
 Where the flow starts and the MakerWorld source are in design 38; slicing an unsliced file is in designs 39 and 40.
 
 ## Decisions

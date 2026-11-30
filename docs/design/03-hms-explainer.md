@@ -2,7 +2,7 @@
 
 `HmsExplainer` turns a printer's HMS error into severity, affected area, the actions the printer offers in plain words, a code label and a link to the official Bambu wiki page.
 It adds structure to the server's own description and does not ship an error dictionary.
-Built; the card is on the printer's Overview tab and appears only when the printer reports an error.
+The design is built; the card is on the printer's Overview tab and appears only when the printer reports an error.
 
 ## Decisions
 

@@ -3,7 +3,7 @@
 The slice page starts from what the last accepted slice used, and shows a reminder when the build plate comes from memory.
 The error card on the printer's Overview tab has a Clear errors button that uses the same command, gate and confirmation as the Tools tab.
 A print that ended in the `FAILED` state is its own state, "Last print failed", and behaves like a finished print.
-Built; none of it has been seen on a phone or run against a real printer or server.
+The design is built; none of it has been seen on a phone or run against a real printer or server.
 
 ## Decisions
 

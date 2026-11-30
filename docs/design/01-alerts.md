@@ -2,7 +2,7 @@
 
 A background check every 15 minutes tells the user on the phone when a print finishes or fails, a printer reports a new error or goes offline, a spool runs low, or upkeep becomes due.
 `AlertRules` is a pure function over the last and the current observation; `AlertRunner` fetches, decides, notifies and remembers.
-Built; the check only reads from the server.
+The design is built; the check only reads from the server.
 
 ## Decisions
 
@@ -51,12 +51,12 @@ Notification tap -> PendingIntent (immutable, numeric printer or spool id)
 ## Behavior
 
 - Print finished: the printer was `PRINTING` or `PAUSED` and is now `FINISHED`.
-  Print failed: the printer was printing or paused and is now `ERROR` or `FAILED`.
+- Print failed: the printer was printing or paused and is now `ERROR` or `FAILED`.
 - New error: an HMS code is present now that was not in the previous memory.
 - Offline: the printer was reported `OFFLINE` on two checks in a row, once per streak.
 - Low filament: `LowStockPolicy.isLow` becomes true for a spool that was not low; it re-arms when the spool is above the threshold plus the margin (design 06).
 - Maintenance due: an item is newly `DueState.DUE`.
-- Defaults: alerts off; offline alerts off; the other categories on.
+- By default alerts are off, offline alerts are off, and the other categories are on.
   Settings are plain `SharedPreferences` in `AlertPrefs`.
 - A low-filament alert opens the spool; the others open the printer.
 

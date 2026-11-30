@@ -3,7 +3,7 @@
 The Slicing section on a printer's Tools tab says whether server slicing in Bambuddy is ready and, for each failed check, what to do about it.
 It reads three things through Bambuddy (its settings, its slicer presets and its printers) and applies the pure rule `SlicingRule`.
 The section status is "Ready", "Ready, with notes", "Not ready" or "Couldn't check", and a "Start with" line names the first failed check.
-Built; it only reads and never changes a setting or starts a slice.
+The design is built; it only reads and never changes a setting or starts a slice.
 
 ## Decisions
 
@@ -65,7 +65,7 @@ Slicing                                   Not ready
   - Reach the slicer app: for Home Assistant OS, add the community repository, install and start the sidecar app, and set its address in the Slicer card to `http://<Home Assistant address>:<port>`.
     The port is 3001 for Bambu Studio and 3003 for OrcaSlicer.
     For Docker, run Bambuddy's `slicer-api` Compose stack.
-    Sources: github.com/tzimpel/homeassistant-bambuddy-sidecar-apps (community Home Assistant apps, not made by this app), wiki.bambuddy.cool/features/slicer-api and github.com/maziggy/bambuddy/tree/main/slicer-api.
+    The sources are github.com/tzimpel/homeassistant-bambuddy-sidecar-apps (community Home Assistant apps, not made by this app), wiki.bambuddy.cool/features/slicer-api and github.com/maziggy/bambuddy/tree/main/slicer-api.
   - Missing presets: sign in to Bambu Cloud in Bambuddy, or import profiles exported from Bambu Studio.
 - Not verified: that these steps work on every setup.
 

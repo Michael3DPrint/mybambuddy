@@ -23,12 +23,12 @@ When an open item is finished, move it here in the same change.
 
 ## Filament and the AMS
 
-- Spool inventory through Bambuddy and Spoolman, add spool and SpoolmanDB catalogue search.
+- Spool inventory through Bambuddy and Spoolman, add spool and SpoolmanDB catalog search.
 - Barcode scan with a consent-based online lookup.
 - NFC: write OpenTag3D tags, link and read tags, and open a spool from a tag tapped outside the app.
 - AMS units with humidity and drying presets, shown in a box with a settings popup.
 - Safe slot assignment, an AMS slot sheet, load and unload filament, and update the inventory from the printer.
-- A marker on any slot tile whose colour, material or amount differs from its recorded spool, with what differs and what to do on the slot sheet.
+- A marker on any slot tile whose color, material or amount differs from its recorded spool, with what differs and what to do on the slot sheet.
 - The print and queue slot pickers show the recorded spool's grams, like the AMS tiles.
 - Weigh a spool and update its remaining weight.
 - Which printer slot each spool is loaded in, on the Spools list and the slot sheet.
@@ -48,7 +48,7 @@ When an open item is finished, move it here in the same change.
 
 - Server connection test and a warning for plain-HTTP addresses to public hosts.
 - Setup help with Docker and Home Assistant OS guides, a welcome screen with phone checks, Find Bambuddy on the home Wi-Fi, and Help buttons on errors.
-- Light and dark theme that applies at once, and wallpaper colours on Android 12 and later.
+- Light and dark theme that applies at once, and wallpaper colors on Android 12 and later.
 - A Settings screen with Connection and App tabs.
 
 ## Layout and accessibility
@@ -63,6 +63,6 @@ When an open item is finished, move it here in the same change.
 - The API split into small interfaces per area, and an API map that the build checks.
 - Build checks for standards, documentation and dependency hashes, run by CI on GitHub.
 - Consistency checks: one home per rule, document names the code declares, a facts table and a live check in new designs, and document tests that re-run when a document changes.
-- One home for colour hex reading, tag ID cleaning, temperature, time-left, amount-left and status words.
+- One home for color hex reading, tag ID cleaning, temperature, time-left, amount-left and status words.
 - Secret and vulnerability scans, a security policy and third-party notices.
-- The package name `io.github.michael3dprint.mybambuddy` and the Apache-2.0 licence.
+- The package name `io.github.michael3dprint.mybambuddy` and the Apache-2.0 license.

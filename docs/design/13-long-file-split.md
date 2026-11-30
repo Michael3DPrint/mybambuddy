@@ -2,7 +2,7 @@
 
 Screens are split into small composables in separate files, and the Moshi adapters live apart from `ApiClient`.
 No source file may exceed 400 lines (`StandardsEnforcementTest` enforces it), and a long file is fixed by splitting the oversized function, not only the file.
-Built.
+The design is built.
 
 ## Structure
 

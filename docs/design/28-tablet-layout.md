@@ -3,7 +3,7 @@
 At a screen width of 600 dp or more, the bottom bar becomes a navigation rail on the left, and on the Printers tab the printer list sits beside the selected printer's page.
 Below 600 dp nothing changes.
 The width is read live, so folding or rotating switches layout and keeps the selection.
-Built; layout only, no server calls.
+The design is built; it changes layout only and makes no server calls.
 
 ## Decisions
 

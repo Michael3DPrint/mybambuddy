@@ -2,7 +2,7 @@
 
 Choosing the theme mode (System Default, Light, Dark) or the wallpaper colors on the Settings App tab is saved and applied immediately, without the Save Settings button.
 The button covers only the connection and polling settings: server address, API key and polling interval.
-Built.
+The design is built.
 
 ## Design
 

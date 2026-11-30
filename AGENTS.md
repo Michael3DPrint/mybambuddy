@@ -38,15 +38,7 @@ Follow the hard rules below, run the check command before you call any task done
 ## Before you call a task done
 
 Run `./gradlew :app:ktlintSourcesFormat :app:check` from the repository root and make it pass.
-`check` runs the unit tests and the standards checks.
-It fails on:
-
-- `!!`, a file over 400 lines, a ViewModel over 8 public functions or without a test, public declarations without KDoc, and dead production code.
-- A real server address in a tracked file, and line citations or test counts in documents.
-- A finished open item with no ledger entry, a design or guide missing from the document map, and an endpoint missing from `docs/API_MAP.md`.
-- A tab row built outside the shared one, an error shown without the Help link, Markdown that breaks the format rules, and a comment that cites a missing design or a closed item.
-- A rule written outside its one home, a document name the code does not declare, and a new design without its Facts shown table or Live check line (design 53).
-
+`check` runs the unit tests and the standards checks, which `docs/ENGINEERING_STANDARDS.md` section 9 lists.
 The build also checks dependency hashes in `gradle/verification-metadata.xml`, and CI runs the same check on GitHub.
 Put an exception in `docs/standards-allowlist.txt` or `docs/doc-identifier-allowlist.txt` with a reason; an unused exception fails the build.
 Update the open item, add the ledger entry and update the design in the same change.
@@ -75,8 +67,7 @@ Commit with the co-author line.
 
 ## Pitfalls
 
-- A `/*` inside KDoc (for example `inventory/*`) opens a nested comment and breaks ktlint.
-  Reword it.
+- A `/*` inside KDoc (for example `inventory/*`) opens a nested comment and breaks ktlint, so reword the text.
 - Re-read a file after ktlint reformats it, before a scripted edit.
 - Never delete inputs in a split script; run `git status` after each step.
 - Validate a fetched value (a checksum, a version) before you write it into a file.

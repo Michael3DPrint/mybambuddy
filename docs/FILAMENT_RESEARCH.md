@@ -20,7 +20,7 @@ Bambuddy has two inventories.
 
 - **Built-in `/inventory/*`.**
   Spools are created automatically from the AMS RFID (`tag_uid`, `tray_uuid`, `data_origin: rfid_auto`).
-  It also has a catalog of empty-spool weights and a colour catalog with lookup and search.
+  It also has a catalog of empty-spool weights and a color catalog with lookup and search.
 - **Spoolman passthrough `/spoolman/inventory/*`.**
   It is active when `spoolman_enabled` is true in `GET settings/`, and `GET /spoolman/status` reports `connected` and `native_tags`.
   It uses a flat InventorySpool model: material, subtype, brand, `color_name`, `rgba`, `label_weight`, `core_weight`, `weight_used`, `storage_location` and more.

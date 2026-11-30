@@ -46,6 +46,7 @@ Left:
 - the barcode argument on `openAdd` and `createSpool`;
 - the third-party notice for the dataset;
 - the tests in the design.
+
 Decision for the owner: whether the refresh is on by default or asks first.
 Later, only on request: a way to forget a remembered barcode, and contributing missing barcodes to the dataset, which the owner does outside the app.
 Not verified: whether Bambuddy matches the subtype the index produces, how long the first parse takes on a phone, and a real scan of the owner's spool.
@@ -88,7 +89,7 @@ Left:
 
 - The printer scan through Bambuddy's discovery routes, behind a confirmation.
   It is a server action.
-- Help links on the Spoolman "not connected" message and the filament catalogue error.
+- Help links on the Spoolman "not connected" message and the filament catalog error.
 - Android's local-network permission outside the welcome and Find Bambuddy screens.
   On Android 17 a home-network address can be blocked until it is granted.
 
@@ -118,7 +119,7 @@ Done when each item is fixed or recorded as accepted in the design that owns it,
 
 The type and shape scales, spacing tokens, skeleton loaders and list animations are built (design 15).
 Left: the same fade between loading, error and content on the Printers and Filament lists.
-  Their branches read the state directly and need a rewrite.
+Their branches read the state directly and need a rewrite.
 Done when those two lists fade like the others.
 
 ## OI-26 Remove the unused dependency groups
@@ -190,6 +191,4 @@ Done when the owner decides.
 
 ## OI-43 Spool QR labels
 
-Parked.
-It needs one small QR library (design 23).
-Revisit only on request.
+The item is parked: it needs one small QR library (design 23), and it is revisited only on request.

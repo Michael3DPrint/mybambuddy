@@ -3,7 +3,7 @@
 A printer's page shows the filament loaded in its AMS on the Overview tab and moves tools, diagnostics and upkeep to the Tools tab.
 The slot tiles are shared with the Filament tab, and a slot tap opens the slot sheet described in design 33.
 Reading is a plain GET; nothing is sent unless a confirmed action says so.
-Built.
+The design is built.
 
 ## Decisions
 
@@ -20,6 +20,8 @@ Built.
 
 ## Design
 
+![A printer page on the Overview tab with the camera, progress and the printer notice card](../images/printer-detail.svg)
+
 ```text
 Overview                                     Tools tab
  ... status, camera, controls ...             [Overview][Queue][Tools]
@@ -31,7 +33,7 @@ Overview                                     Tools tab
        +-------+ +-------+ +-------+ +-------+
 ```
 
-Slot tile, top to bottom: the material, the colour swatch with the slot number inside, the bar, the estimated grams.
+A slot tile shows, from top to bottom, the material, the color swatch with the slot number inside, the bar and the estimated grams.
 A slot with a recorded spool shows a small inventory icon next to the grams, spoken as "in use".
 An empty slot shows "Empty", an outlined circle and a dash.
 
@@ -66,14 +68,14 @@ Facts shown:
      The printer measured it, so it beats an inventory record that may be stale.
   2. A linked inventory spool: its remaining grams over its label weight.
   3. A printer percent on an assumed 1000 g spool.
-  4. Otherwise a dash.
+  4. Otherwise the tile shows a dash.
 - Grams always show a leading "~" because they are estimates.
 - The bar is solid up to the fraction, fades to a tint of 10 percent opacity over the next 8 percent of its length, then stays faint.
   With no estimate it is faint all along.
 - Low stock follows the recorded spool's own rule (`LowStockPolicy.slotIsLow`): the spool's `lowStockPct`, as on the Spools tab and in the alerts.
   A slot with no recorded spool uses its fill percent with the default threshold.
-  The bar and grams turn red and a warning icon appears, so low stock is not shown by colour alone.
-- The slot number is drawn in black or white, whichever reads on the swatch colour.
+  The bar and grams turn red and a warning icon appears, so low stock is not shown by color alone.
+- The slot number is drawn in black or white, whichever reads on the swatch color.
 - Clear HMS errors asks first, is off with the reason when the tools rule says clearing is unavailable, and sends one command through `PrintControlRepositoryImpl.clearHms`, which checks the same rule.
 
 ## Slot and spool mismatch
@@ -90,7 +92,7 @@ The printer and the inventory are separate sources, and both are shown as they a
   `PrintFlowViewModel` and `QueueJobViewModel` take `SpoolRepository`, read the spools next to the AMS units, and put `spoolsById` in their state.
   `SlicePageContent` and `SlicePageDialog` take it as a parameter.
   A failed spool read leaves the map empty: tiles without the spool's grams and without a marker.
-- Material and colour reuse `SlotReadBack.compare`, the check that already confirms a slot after a load, so a slot reads as matching in exactly the cases a load is confirmed.
+- Material and color reuse `SlotReadBack.compare`, the check that already confirms a slot after a load, so a slot reads as matching in exactly the cases a load is confirmed.
 - Grams differ when the slot's estimate and the spool's remaining grams are more than 10 percent of the label weight apart.
   The printer's percent moves in steps of about 10 g on a 1 kg spool, so a smaller gap is noise.
 - An empty slot, a slot with no recorded spool, or a slot with no estimate has no mismatch.
@@ -117,7 +119,7 @@ The printer and the inventory are separate sources, and both are shown as they a
 ```
 
 The marker is an icon.
-The tile is one button for a screen reader, so its spoken description (`SlotSpeech`) ends with "printer and spool differ", and the marker does not rely on colour.
+The tile is one button for a screen reader, so its spoken description (`SlotSpeech`) ends with "printer and spool differ", and the marker does not rely on color.
 
 Flow:
 
@@ -151,14 +153,14 @@ Data flow:
 ### Mismatch behavior
 
 - A refresh after any slot action runs the rule again, so the marker clears once the printer and the spool agree.
-- The tray's text is sanitised when the AMS is read (`AmsRepositoryImpl`).
-  The spool's material and colour name are shown as the Spools tab shows them.
+- The tray's text is sanitized when the AMS is read (`AmsRepositoryImpl`).
+  The spool's material and color name are shown as the Spools tab shows them.
 
 ## Tests
 
 - Unit tests cover `SlotFillRule`, `barStops`, `PrinterFilter`, the scoped view models, and the clear command with its gate.
-- `SlotMismatchRule` is tested for a matching slot, a colour or material difference, grams just under and just over the threshold, an empty slot, no spool, another spool and no estimate, and for each hint.
+- `SlotMismatchRule` is tested for a matching slot, a color or material difference, grams just under and just over the threshold, an empty slot, no spool, another spool and no estimate, and for each hint.
 - `SlotMismatchText` is tested for the wording of each difference and for a hint that is not repeated.
 - `SlotCandidates`, `PrintFlowViewModel` and `QueueJobViewModel` are tested with a recorded spool and with a failed spool read.
 - How the tiles and the bar look on a device is not covered by tests.
-- Live check: on <server>, `GET printers/{id}/status` and the Spoolman slot assignments showed slot 3 at 60 percent against a spool record of 750 g, and slot 4 white against a dark grey spool; both are the cases the marker covers.
+- Live check: on <server>, `GET printers/{id}/status` and the Spoolman slot assignments showed slot 3 at 60 percent against a spool record of 750 g, and slot 4 white against a dark gray spool; both are the cases the marker covers.

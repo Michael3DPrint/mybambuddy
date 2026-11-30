@@ -2,7 +2,7 @@
 
 The Queue tab and each printer's Queue tab list Bambuddy's print queue, let the user reorder waiting jobs, start, cancel and remove jobs, clear finished ones and resume a printer's queue after a failure.
 Adding a job is the print flow (design 35), not this design.
-Built; every action is confirmed, sent once and refused while offline.
+The design is built; every action is confirmed, sent once and refused while offline.
 
 ## Decisions
 

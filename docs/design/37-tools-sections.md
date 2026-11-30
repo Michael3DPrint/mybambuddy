@@ -2,7 +2,7 @@
 
 The Tools tab of a printer page is a list of expandable sections, each with a heading, a status (icon shape plus words) and a body that opens on tap.
 The setting that decides whether the app may send commands to the printer is called "Remote control" (Full or Limited) on the printer card and in the Tools tab, from one set of words.
-Built; the arrangement of the sections is in design 45, which puts Remote control and Slicing inside a Diagnostics section.
+The design is built; the arrangement of the sections is in design 45, which puts Remote control and Slicing inside a Diagnostics section.
 
 ## Decisions
 

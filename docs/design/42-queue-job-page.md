@@ -3,12 +3,12 @@
 Tapping a queue card opens a full-screen page for that job with Settings and Slicing tabs.
 While the job is waiting, the user can change its printer, plate, AMS slot per filament and print options, or re-slice the file through the slice page of design 40.
 Bambuddy cannot swap a job's file, so a re-slice creates a new staged job in the old job's place and then removes the old one.
-Built; the PATCH, the create with `insert_position` and a re-slice of an already sliced file have not been run against a real server.
+The design is built; the PATCH, the create with `insert_position` and a re-slice of an already sliced file have not been run against a real server.
 
 ## Decisions
 
 - A re-slice replaces the job, because the update body the app sends (`PATCH queue/{id}`) has no file field.
-  Not verified against the Bambuddy source.
+  This is not verified against the Bambuddy source.
 - The new job is always staged and waits until the user starts it, because the app never creates a job that starts by itself.
 - Editable: printer, plate, filament slot per filament, bed levelling, flow calibration, vibration calibration, layer inspection, timelapse and use AMS.
   Not editable: scheduling, power-off after, preheat, G-code injection and cost fields.

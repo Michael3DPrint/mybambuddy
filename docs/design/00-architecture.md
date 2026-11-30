@@ -2,7 +2,7 @@
 
 The app has four layers: Compose screens, one ViewModel per screen, repository interfaces with pure domain rules, and data implementations behind small Retrofit interfaces.
 `AppContainer` is the only place that builds concrete classes; everything else receives interfaces.
-Built; the feature designs only describe what is specific to them.
+The design is built; the feature designs only describe what is specific to them.
 
 ## Decisions
 

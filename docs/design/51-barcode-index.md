@@ -2,7 +2,7 @@
 
 A scanned product barcode is resolved on the phone first, from an index of the Open Filament Database that the app keeps current, and from barcodes the owner saved.
 Only a barcode that neither knows goes to the online lookup, and only with the owner's consent as today.
-Not built; the open item is OI-64.
+The design is not built; the open item is OI-64.
 
 ## Decisions
 

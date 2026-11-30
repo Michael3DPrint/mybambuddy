@@ -1,7 +1,7 @@
 # 19: Small behaviors
 
 Small behaviors that do not need their own design: release-safe logging, single-tray read-back, blocking queue start without a printer, the check that documents name real code, and the instrumented UI tests.
-All are built.
+All of these behaviors are built.
 
 ## Release-safe logging
 

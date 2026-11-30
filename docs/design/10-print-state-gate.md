@@ -3,7 +3,7 @@
 Assigning a spool to an AMS slot is not a record-only change: Bambuddy pushes the spool's settings to the printer over MQTT.
 A pure preflight rule, `SlotLoadPolicy`, refuses the change before anything is sent when the printer is printing, offline, without an AMS, has Developer LAN mode off, cannot be read, or when the slot holds a Bambu RFID spool.
 After the request the app reads the slot back and reports what the printer actually shows, because a refusal by the printer does not fail the HTTP call.
-Built; the Bambuddy facts below come from its 1.3.0 source.
+The design is built; the Bambuddy facts below come from its 1.3.0 source.
 
 ## Decisions
 
@@ -19,7 +19,7 @@ Built; the Bambuddy facts below come from its 1.3.0 source.
 
 ## Design
 
-How Bambuddy handles an assign request (from the Bambuddy 1.3.0 source, not re-checked when this document was last reviewed):
+How Bambuddy handles an assign request (from the Bambuddy 1.3.0 source; not checked against a running server):
 
 ```text
  PHONE                       BAMBUDDY                                     PRINTER (MQTT)
@@ -75,7 +75,7 @@ The app's flow:
 
 ## Behavior
 
-Facts about Bambuddy 1.3.0 and the printer, from the Bambuddy source (the issue numbers are Bambuddy GitHub issues); not re-checked when this document was last reviewed:
+Facts about Bambuddy 1.3.0 and the printer, from the Bambuddy source (the issue numbers are Bambuddy GitHub issues); not checked against a running server:
 
 - An assign can change the slot's type, color, temperature range and filament preset on the physical printer.
 - With no stored K profile for the spool, Bambuddy resets the slot's flow calibration to the default.
@@ -96,7 +96,8 @@ Facts about Bambuddy 1.3.0 and the printer, from the Bambuddy source (the issue 
 - With Developer LAN mode off, the printer rejects MQTT commands ("mqtt message verify failed").
   Bambuddy reports it as `developer_mode` (true, false or unknown) on the status API.
 - Without a live MQTT client the push is silently skipped and the assignment is still saved.
-- Assigning over a slot that holds another spool deletes that row. `move=true` also removes the spool from its other slots in the same commit.
+- Assigning over a slot that holds another spool deletes that row.
+  `move=true` also removes the spool from its other slots in the same commit.
 - The status API carries what the gate needs: per tray `tag_uid`, `tray_uuid`, `exists`, `state`; per printer `state`, `connected`, `developer_mode`.
 
 Blockers (no override; nothing is sent):

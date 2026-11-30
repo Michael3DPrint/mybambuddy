@@ -3,7 +3,7 @@
 A spool's detail sheet has a "Weigh and update" action: the user types the total weight from a scale, and Bambuddy updates the Spoolman record.
 The server subtracts the empty-spool weight itself, so the app sends the gross weight only (from the code's own comments; not verified against Bambuddy's source).
 It works in Spoolman mode only; in the built-in inventory mode the button is hidden and the repository refuses.
-Built; it changes the inventory record and sends nothing to the printer.
+The design is built; it changes the inventory record and sends nothing to the printer.
 
 ## Decisions
 

@@ -3,7 +3,7 @@
 This is the standing reference for the app's layout patterns (P1 to P9), plus the layout of the Setup help screen and of Settings.
 New screens use these patterns, and a screen that departs from one says why in its own design.
 Setup help has three tabs (Guide, Fix a problem, This phone) and Settings has two (Connection, App) with Save pinned at the bottom.
-Built; how it looks and sounds on a phone (TalkBack, Accessibility Scanner, large font) is not verified here.
+The design is built; how it looks and sounds on a phone (TalkBack, Accessibility Scanner, large font) is not verified here.
 
 ## Decisions
 

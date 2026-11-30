@@ -5,11 +5,11 @@ The actions are: load or unload filament, scan an NFC tag, pick a spool from the
 The same `AmsSlotRow` tiles and the same `SlotPickerHost` serve both screens.
 Load, unload, assignment and inventory update each ask first, send once with no retry, and refuse with a reason when not allowed.
 Remove record clears a link in Bambuddy at once, without a confirmation, and sends nothing to the printer.
-Built.
+The design is built.
 
 ## Decisions
 
-- One slot sheet in two labelled groups, "On the printer" and "In your inventory", so moving filament is not confused with changing records.
+- One slot sheet in two labeled groups, "On the printer" and "In your inventory", so moving filament is not confused with changing records.
 - The sheet stays open under every dialog it starts, so Cancel returns to it.
   It closes when a load, unload or inventory update is confirmed, when Remove record is tapped, when a load, unload or update message is shown (the message bar sits beneath the sheet), or when the user swipes it away.
 - "Remove the record of this slot's spool" only clears the link in Bambuddy and says so; it moves no filament.
@@ -19,6 +19,8 @@ Built.
 - One shared `ConfirmDialog` draws every two-button confirmation in the app.
 
 ## Design
+
+![An AMS unit with four slot tiles and the slot sheet with a Scan NFC button](../images/ams-slots.svg)
 
 ```text
 AMS 1 · Slot 3          (swatch) PLA Basic · spool: ... · ~750 g left
@@ -72,9 +74,10 @@ Data flow:
   Otherwise the dialog shows what the inventory says and what the printer says, and one weight update is sent per tap.
   The value sent is the new remaining grams (label weight times percent) plus the core weight, because the weight route takes a gross reading.
   The printer's percent is coarse, about 10 g steps on a 1 kg spool.
-- **Scan NFC.** A tag that belongs to a spool goes straight to the usual assignment check and confirmation for this slot.
+- **Scan NFC.** A tag that belongs to a spool opens "Spool found" with its filament and this slot, and Load continues to the insert pause (design 55).
   A tag no spool carries shows a message and does nothing.
-- **Assignment confirmation** (`ConfirmLoadDialog`) shows the spool (color, material, grams left of label weight, location) and the target slot with its current content.
+- **Assignment confirmation** (`ConfirmLoadDialog`) appears when the slot raises a warning after the insert (design 55).
+  It shows the spool (color, material, grams left of label weight, location) and the target slot with its current content.
   It also says what will happen (the inventory records the spool; Bambuddy may set the slot on the printer) and lists any warnings from the assignment policy.
   Both entry points, a picked spool and a scanned tag, reach it through the same check.
 - **Confirm dialog.** Buttons are end-aligned with Cancel on the left, 16 dp apart, each at least 48 dp tall and 96 dp wide.
