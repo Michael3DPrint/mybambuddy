@@ -65,7 +65,7 @@ Write and read an NFC tag (`NfcTagViewModel`):
 Load a scanned spool into a slot:
 
 1. `NfcTagViewModel.requestLoad` emits a request, and `FilamentScreen` passes it to `SlotAssignmentViewModel.beginLoad`.
-2. The user picks a slot, and `SlotAssignmentViewModel.requestLoad` runs the preflight and warnings.
+2. The user picks a slot, and `SlotAssignmentViewModel.requestLoad` runs the preflight and shows the insert pause (design 55); Loaded runs the warnings.
 3. `confirmLoad` sends one assignment after the user confirms.
 
 The assignment can reconfigure the slot's type, color and temperatures on the printer (design 9); it does not feed filament.

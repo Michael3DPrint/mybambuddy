@@ -39,7 +39,7 @@ Flow:
    Load / Unload -> AmsFilamentViewModel.request (AmsTrayAddress, ToolAvailability) -> refusal message, or confirm dialog
         -> confirm -> PrintControlRepository.executeCommand (gated, fresh status read) -> message -> changed -> refresh
    Scan NFC -> SlotNfcScanViewModel.scan -> tag -> spool found -> SlotAssignmentViewModel.requestLoad; no spool: message
-   tap spool -> SlotAssignmentViewModel.requestLoad -> checks -> ConfirmLoadDialog -> confirm -> AmsRepository.loadSpool -> changed -> refresh
+   tap spool -> SlotAssignmentViewModel.requestLoad -> checks -> InsertDialog -> Loaded (design 55) -> ConfirmLoadDialog -> confirm -> AmsRepository.loadSpool -> changed -> refresh
    Update -> SlotWeightSyncViewModel.prepare (WeightSyncRule) -> refusal message, or confirm -> SpoolRepository.updateWeight -> changed -> refresh
    Remove record -> SlotAssignmentViewModel.unload -> AmsRepository.unloadSpool
 ```

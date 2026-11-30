@@ -305,6 +305,8 @@ fun FilamentScreen(
         )
     }
 
+    val insertStep by slotViewModel.insertStep.collectAsStateWithLifecycle()
+    insertStep?.let { InsertDialog(it, onLoaded = slotViewModel::confirmInserted, onCancel = slotViewModel::cancelInsert) }
     val confirmation by slotViewModel.confirmation.collectAsStateWithLifecycle()
     confirmation?.let {
         ConfirmLoadDialog(

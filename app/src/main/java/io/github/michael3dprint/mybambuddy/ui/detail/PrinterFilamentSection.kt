@@ -25,6 +25,7 @@ import io.github.michael3dprint.mybambuddy.ui.filament.AmsUnitSheet
 import io.github.michael3dprint.mybambuddy.ui.filament.AmsViewModel
 import io.github.michael3dprint.mybambuddy.ui.filament.ConfirmLoadDialog
 import io.github.michael3dprint.mybambuddy.ui.filament.DryingViewModel
+import io.github.michael3dprint.mybambuddy.ui.filament.InsertDialog
 import io.github.michael3dprint.mybambuddy.ui.filament.SlotActions
 import io.github.michael3dprint.mybambuddy.ui.filament.SlotAssignmentViewModel
 import io.github.michael3dprint.mybambuddy.ui.filament.SlotPickerHost
@@ -79,6 +80,8 @@ fun PrinterFilamentSection(
         }
     }
     SlotPickerHost(amsViewModel, slotViewModel, actions, snackbar)
+    val insertStep by slotViewModel.insertStep.collectAsStateWithLifecycle()
+    insertStep?.let { InsertDialog(it, onLoaded = slotViewModel::confirmInserted, onCancel = slotViewModel::cancelInsert) }
     confirmation?.let {
         ConfirmLoadDialog(
             it,

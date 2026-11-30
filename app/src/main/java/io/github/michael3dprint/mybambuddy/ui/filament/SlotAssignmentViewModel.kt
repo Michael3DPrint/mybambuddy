@@ -26,13 +26,17 @@ import kotlinx.coroutines.launch
 data class PendingLoad(val spool: Spool, val units: List<AmsUnit>, val loading: Boolean = false)
 
 /**
- * Loading a spool into an AMS slot, and clearing a slot's record. [requestLoad] is the only way into an assignment: it validates,
- * assesses the risks and asks the user to confirm, and nothing is sent until [confirmLoad]. [changed] fires whenever the AMS list
+ * Loading a spool into an AMS slot, and clearing a slot's record. [requestLoad] is the only way into an assignment: it validates and
+ * pauses for the user to put the spool in the slot; [confirmInserted] (their tap on Loaded) assesses the risks and asks them to
+ * confirm, and nothing is sent until [confirmLoad] (design 55). [changed] fires whenever the AMS list
  * is worth refreshing.
  */
 class SlotAssignmentViewModel(private val ams: AmsRepository) : ViewModel() {
     private val _pendingLoad = MutableStateFlow<PendingLoad?>(null)
     val pendingLoad: StateFlow<PendingLoad?> = _pendingLoad.asStateFlow()
+
+    private val _insertStep = MutableStateFlow<PendingInsert?>(null)
+    val insertStep: StateFlow<PendingInsert?> = _insertStep.asStateFlow()
 
     private val _confirmation = MutableStateFlow<PendingAssignment?>(null)
     val confirmation: StateFlow<PendingAssignment?> = _confirmation.asStateFlow()
@@ -58,8 +62,8 @@ class SlotAssignmentViewModel(private val ams: AmsRepository) : ViewModel() {
     }
 
     /**
-     * Validates and assesses a load into [unit]'s slot [trayId]. [units] is every AMS unit the screen knows, used for the warnings
-     * (for example "this spool is already in another slot").
+     * Validates a load into [unit]'s slot [trayId] and pauses for the user to put the spool in. [units] is every AMS unit the screen
+     * knows, used for the warnings (for example "this spool is already in another slot"). Nothing is read or sent during the pause.
      */
     fun requestLoad(spool: Spool, unit: AmsUnit, trayId: Int, units: List<AmsUnit>) {
         val invalid = SlotLoadPolicy.validate(spool.id, unit.printerId, unit.amsId, trayId)
@@ -74,8 +78,54 @@ class SlotAssignmentViewModel(private val ams: AmsRepository) : ViewModel() {
             viewModelScope.launch { _messages.emit(SlotLoadPolicy.message(blocker, unit.printerName)) }
             return
         }
-        _confirmation.value =
-            PendingAssignment(spool, unit, trayId, SlotLoadPolicy.assess(spool, unit, tray, units.ifEmpty { listOf(unit) }))
+        _insertStep.value = PendingInsert(spool, unit, trayId, units)
+    }
+
+    fun cancelInsert() {
+        _insertStep.value = null
+    }
+
+    /**
+     * The user says the spool is in. Reads that one slot again (a GET) so the confirmation shows what it holds now, keeping the data
+     * already shown when the read fails, then assesses the load and asks for the confirmation. Sends no write.
+     */
+    fun confirmInserted() {
+        val step = _insertStep.value ?: return
+        _insertStep.value = null
+        viewModelScope.launch {
+            val fresh = (ams.getTray(step.unit.printerId, step.unit.amsId, step.trayId) as? ApiResult.Success)?.data
+            val unit = if (fresh ==
+                null
+            ) {
+                step.unit
+            } else {
+                step.unit.copy(trays = step.unit.trays.map { if (it.trayId == step.trayId) fresh else it })
+            }
+            val tray = unit.trays.firstOrNull { it.trayId == step.trayId }
+            if (tray == null) {
+                _messages.emit("That slot was not found.")
+                return@launch
+            }
+            SlotLoadPolicy.preflight(unit.capabilities, tray, unit.printerName).firstOrNull()?.let { blocker ->
+                _messages.emit(SlotLoadPolicy.message(blocker, unit.printerName))
+                return@launch
+            }
+            val units = step.units.map { if (it.printerId == unit.printerId && it.amsId == unit.amsId) unit else it }
+            _confirmation.value =
+                PendingAssignment(
+                    step.spool,
+                    unit,
+                    step.trayId,
+                    SlotLoadPolicy.assess(
+                        step.spool,
+                        unit,
+                        tray,
+                        units.ifEmpty {
+                            listOf(unit)
+                        },
+                    ),
+                )
+        }
     }
 
     fun cancelConfirmation() {

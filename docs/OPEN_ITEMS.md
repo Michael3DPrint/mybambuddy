@@ -10,6 +10,7 @@ The rules and the environment are in `AGENTS.md` and `docs/ENGINEERING_STANDARDS
 | OI-64 | Barcode product index and remembered barcodes | agent | high |
 | OI-65 | Filament preset for barcode spools | agent | medium |
 | OI-73 | Versioning | agent | medium |
+| OI-74 | Insert the spool, then load | owner | high |
 | OI-59 | Setup help: printer scan and remaining Help links | agent | medium |
 | OI-53 | Print flow follow-ups | agent | low |
 | OI-22 | UI findings and the user-facing text policy | agent and owner | medium |
@@ -64,6 +65,12 @@ The scheme, `version.properties`, the build change, the version check and the fi
 Left: the owner checks the version in the installed app.
 Done when the design is built, `./gradlew :app:check` passes, and the owner has seen the version in the installed app.
 
+## OI-74 Insert the spool, then load
+
+Design 55 adds a pause after the slot is picked: the owner puts the spool in, taps Loaded, and the existing confirmation then sends the assignment.
+It is built and unit-tested against fakes.
+Not verified: how a real AMS reports a slot right after a manual insert, and how the two dialogs feel on the phone.
+Done when the owner has loaded a spool this way on a real printer and reported the result.
 
 
 ## OI-59 Setup help

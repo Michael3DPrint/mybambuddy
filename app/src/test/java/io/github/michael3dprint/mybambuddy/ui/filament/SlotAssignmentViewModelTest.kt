@@ -42,11 +42,63 @@ class SlotAssignmentViewModelTest {
     @Test
     fun `cancelling the confirmation sends nothing`() = runTest(dispatcher) {
         vm.requestLoad(spool, unit, 2, listOf(unit))
+        vm.confirmInserted()
+        advanceUntilIdle()
         vm.cancelConfirmation()
         vm.confirmLoad()
         advanceUntilIdle()
         assertTrue(ams.calls.isEmpty())
         assertEquals(null, vm.confirmation.value)
+    }
+
+    @Test
+    fun `picking a slot pauses for the insert and sends nothing`() = runTest(dispatcher) {
+        vm.requestLoad(spool, unit, 2, listOf(unit))
+        advanceUntilIdle()
+        assertEquals(2, vm.insertStep.value?.trayId)
+        assertEquals(null, vm.confirmation.value)
+        assertTrue(ams.calls.isEmpty())
+    }
+
+    @Test
+    fun `cancelling the insert step clears it and sends nothing`() = runTest(dispatcher) {
+        vm.requestLoad(spool, unit, 2, listOf(unit))
+        vm.cancelInsert()
+        vm.confirmInserted()
+        advanceUntilIdle()
+        assertEquals(null, vm.insertStep.value)
+        assertEquals(null, vm.confirmation.value)
+        assertTrue(ams.calls.isEmpty())
+    }
+
+    @Test
+    fun `Loaded asks for the confirmation and still sends nothing`() = runTest(dispatcher) {
+        ams.units = ApiResult.Success(listOf(unit))
+        vm.requestLoad(spool, unit, 2, listOf(unit))
+        vm.confirmInserted()
+        advanceUntilIdle()
+        assertEquals(null, vm.insertStep.value)
+        assertEquals(2, vm.confirmation.value?.trayId)
+        assertTrue(ams.calls.isEmpty())
+    }
+
+    @Test
+    fun `Loaded shows the slot as it is after the insert`() = runTest(dispatcher) {
+        val after = unit.trays.first { it.trayId == 2 }.copy(material = "PETG")
+        ams.units = ApiResult.Success(listOf(unit.copy(trays = unit.trays.map { if (it.trayId == 2) after else it })))
+        vm.requestLoad(spool, unit, 2, listOf(unit))
+        vm.confirmInserted()
+        advanceUntilIdle()
+        assertEquals("PETG", vm.confirmation.value?.unit?.trays?.first { it.trayId == 2 }?.material)
+    }
+
+    @Test
+    fun `a failed refresh keeps the slot data already shown`() = runTest(dispatcher) {
+        ams.units = ApiResult.Error(message = "down", errorType = ApiErrorType.NETWORK_ERROR)
+        vm.requestLoad(spool, unit, 2, listOf(unit))
+        vm.confirmInserted()
+        advanceUntilIdle()
+        assertEquals(unit, vm.confirmation.value?.unit)
     }
 
     @Test
@@ -70,6 +122,7 @@ class SlotAssignmentViewModelTest {
         assertEquals(1, pending.units.size)
 
         vm.requestLoad(pending.spool, pending.units.first(), 2, listOf(unit))
+        vm.confirmInserted()
         advanceUntilIdle()
         assertTrue(ams.calls.isEmpty())
         assertEquals(null, vm.pendingLoad.value)
@@ -135,6 +188,8 @@ class SlotAssignmentViewModelTest {
         val seen = mutableListOf<String>()
         val job = collect(this, seen)
         vm.requestLoad(spool, unit, 2, listOf(unit))
+        vm.confirmInserted()
+        advanceUntilIdle()
         vm.confirmLoad()
         advanceUntilIdle()
         job.cancel()
@@ -147,6 +202,8 @@ class SlotAssignmentViewModelTest {
         val seen = mutableListOf<String>()
         val job = collect(this, seen)
         vm.requestLoad(spool, unit, 2, listOf(unit))
+        vm.confirmInserted()
+        advanceUntilIdle()
         vm.confirmLoad()
         advanceUntilIdle()
         job.cancel()
@@ -161,6 +218,8 @@ class SlotAssignmentViewModelTest {
         val seen = mutableListOf<String>()
         val job = collect(this, seen)
         vm.requestLoad(petg, unit, 2, listOf(unit))
+        vm.confirmInserted()
+        advanceUntilIdle()
         vm.confirmLoad()
         advanceUntilIdle()
         job.cancel()
@@ -173,6 +232,8 @@ class SlotAssignmentViewModelTest {
         val seen = mutableListOf<String>()
         val job = collect(this, seen)
         vm.requestLoad(spool, unit, 2, listOf(unit))
+        vm.confirmInserted()
+        advanceUntilIdle()
         vm.confirmLoad()
         advanceUntilIdle()
         job.cancel()
@@ -185,6 +246,8 @@ class SlotAssignmentViewModelTest {
         val seen = mutableListOf<String>()
         val job = collect(this, seen)
         vm.requestLoad(spool, unit, 2, listOf(unit))
+        vm.confirmInserted()
+        advanceUntilIdle()
         vm.confirmLoad()
         advanceUntilIdle()
         job.cancel()
@@ -198,6 +261,8 @@ class SlotAssignmentViewModelTest {
         var changes = 0
         val job = launch(UnconfinedTestDispatcher(testScheduler)) { vm.changed.collect { changes++ } }
         vm.requestLoad(spool, unit, 2, listOf(unit))
+        vm.confirmInserted()
+        advanceUntilIdle()
         vm.confirmLoad()
         advanceUntilIdle()
         val afterLoad = changes
@@ -209,6 +274,8 @@ class SlotAssignmentViewModelTest {
 
         ams.loadError = ApiResult.Error(message = "no", errorType = ApiErrorType.UNSUPPORTED)
         vm.requestLoad(spool, unit, 2, listOf(unit))
+        vm.confirmInserted()
+        advanceUntilIdle()
         vm.confirmLoad()
         advanceUntilIdle()
         job.cancel()

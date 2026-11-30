@@ -186,6 +186,7 @@ Reading order for a newcomer: `README.md`, this file, `docs/ENGINEERING_STANDARD
 | `docs/design/52-spool-filament-preset.md` | Filament preset for barcode spools |
 | `docs/design/53-consistency-checks.md` | Consistency checks for code and documents |
 | `docs/design/54-versioning.md` | Versioning |
+| `docs/design/55-insert-then-load.md` | Insert the spool, then load |
 | `docs/design/filament-ams-drying-nfc-barcode.md` | Filament tab: spools, AMS, drying, NFC tags and barcode |
 
 ## Glossary
