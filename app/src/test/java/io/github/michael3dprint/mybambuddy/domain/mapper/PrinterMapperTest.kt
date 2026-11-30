@@ -89,4 +89,31 @@ class PrinterMapperTest {
         assertEquals(0, printer.hmsCount)
         assertEquals("http://localhost/printers/p2/camera/snapshot", printer.snapshotUrl)
     }
+
+    private val staleRecord = PrinterDto(
+        id = "p3",
+        name = "Bambu X2D",
+        model = "X2D",
+        state = "idle",
+        hmsErrors = listOf(HmsErrorDto(code = "0500-0200-0003-000A", description = "Old notice")),
+    )
+
+    @Test
+    fun `a live status with an empty error list clears errors left on the printer record`() {
+        val printer = mapToPrinter(staleRecord, PrinterStatusDto(connected = true, state = "idle", hmsErrors = emptyList()))
+        assertFalse(printer.hasHmsWarning)
+        assertEquals(0, printer.hmsCount)
+    }
+
+    @Test
+    fun `a status that carries no error list at all still falls back to the printer record`() {
+        val printer = mapToPrinter(staleRecord, PrinterStatusDto(connected = true, state = "idle"))
+        assertEquals(1, printer.hmsCount)
+    }
+
+    @Test
+    fun `a live status with errors wins over the printer record`() {
+        val status = PrinterStatusDto(connected = true, hmsErrors = listOf(HmsErrorDto(code = "HMS_0300_0100", description = "Runout")))
+        assertEquals("HMS_0300_0100", mapToPrinter(staleRecord, status).hmsErrors.single().code)
+    }
 }

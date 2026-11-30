@@ -46,8 +46,12 @@ data class PrinterStatusDto(
     val effectiveCurrentLayer: Int?
         get() = layerNum ?: currentLayer
 
+    /** The error list the status reports, which may be empty, or null when the status carries no error list at all. */
+    val reportedHms: List<HmsErrorDto>?
+        get() = hmsErrors ?: hmsStatus ?: hms
+
     val allHmsErrors: List<HmsErrorDto>
-        get() = hmsErrors ?: hmsStatus ?: hms ?: emptyList()
+        get() = reportedHms ?: emptyList()
 
     val effectivePrintName: String?
         get() = (

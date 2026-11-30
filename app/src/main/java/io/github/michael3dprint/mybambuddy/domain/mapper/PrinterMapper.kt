@@ -122,8 +122,10 @@ fun mapToPrinter(printerDto: PrinterDto, statusDto: PrinterStatusDto? = null, ba
         ?: printerDto.status?.totalLayers
         ?: 0
 
+    // A live status that lists errors, even an empty list, is the truth: after the errors are cleared the printer record's older list must not bring them back.
+    val reportedHms = statusDto?.reportedHms
     val rawHmsDtos = when {
-        statusDto != null && statusDto.allHmsErrors.isNotEmpty() -> statusDto.allHmsErrors
+        reportedHms != null -> reportedHms
         printerDto.hmsErrors != null -> printerDto.hmsErrors
         printerDto.hmsStatus != null -> printerDto.hmsStatus
         printerDto.status != null -> printerDto.status.allHmsErrors
