@@ -75,7 +75,7 @@ The build enforces several of them: no `!!`, files at most 400 lines, public dec
 It also enforces the UI patterns in `docs/design/48-ui-patterns-and-setup-help-layout.md`.
 New behavior starts with a design note in `docs/design/`.
 A change is done only when the check command above is green.
-Live status is `docs/OPEN_ITEMS.md`, history is `docs/TASK_LEDGER.md`.
+Live status is `docs/OPEN_ITEMS.md`, history is `docs/TASK_LEDGER.md`, and released versions are in `CHANGELOG.md`.
 
 Never commit a server address, API key, personal name or machine-generated identity.
 A secrets scanner such as gitleaks in a pre-commit hook is recommended.

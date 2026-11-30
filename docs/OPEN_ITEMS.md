@@ -9,6 +9,7 @@ The rules and the environment are in `AGENTS.md` and `docs/ENGINEERING_STANDARDS
 | OI-63 | Barcode scanner | agent | high |
 | OI-64 | Barcode product index and remembered barcodes | agent | high |
 | OI-65 | Filament preset for barcode spools | agent | medium |
+| OI-73 | Versioning | agent | medium |
 | OI-59 | Setup help: printer scan and remaining Help links | agent | medium |
 | OI-53 | Print flow follow-ups | agent | low |
 | OI-22 | UI findings and the user-facing text policy | agent and owner | medium |
@@ -55,6 +56,15 @@ Build it after OI-64.
 Left: the preset rule, the three preset reads with `docs/API_MAP.md` rows, the preset pair on the spool create request, the form line, and the tests in the design.
 Not verified: the shapes of the three preset reads on the owner's server, and a real slot load with a barcode spool.
 Done when the design is built, `./gradlew :app:check` passes, and the owner has loaded a barcode spool into a slot.
+
+## OI-73 Versioning
+
+Design 54 sets the scheme, the one place the number lives, the release steps and the build check.
+The scheme, `version.properties`, the build change, the version check and the first changelog section are built.
+Left: the owner checks the version in the installed app.
+Done when the design is built, `./gradlew :app:check` passes, and the owner has seen the version in the installed app.
+
+
 
 ## OI-59 Setup help
 

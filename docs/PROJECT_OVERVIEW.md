@@ -128,6 +128,8 @@ Reading order for a newcomer: `README.md`, this file, `docs/ENGINEERING_STANDARD
 | `docs/WRITING_STANDARDS.md` | how documents are written |
 | `docs/OPEN_ITEMS.md` | open work |
 | `docs/TASK_LEDGER.md` | finished work |
+| `CHANGELOG.md` | what each released version contains |
+| `version.properties` | the one place the version number lives |
 | `docs/API_MAP.md` | every endpoint the app calls and how errors reach the screen |
 | `docs/FILAMENT_RESEARCH.md` | verified facts about the filament APIs |
 | `docs/guides/INSTANT_ALERTS.md` | steps to set up instant alerts |
@@ -183,6 +185,7 @@ Reading order for a newcomer: `README.md`, this file, `docs/ENGINEERING_STANDARD
 | `docs/design/51-barcode-index.md` | Barcode product index and remembered barcodes |
 | `docs/design/52-spool-filament-preset.md` | Filament preset for barcode spools |
 | `docs/design/53-consistency-checks.md` | Consistency checks for code and documents |
+| `docs/design/54-versioning.md` | Versioning |
 | `docs/design/filament-ams-drying-nfc-barcode.md` | Filament tab: spools, AMS, drying, NFC tags and barcode |
 
 ## Glossary

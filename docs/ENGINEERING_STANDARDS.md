@@ -150,6 +150,7 @@ Flow: `server JSON -> DTO (data/api/dto) -> mapper -> domain model (domain/model
 - Update in the same change: the item in `docs/OPEN_ITEMS.md` (live status), a row in `docs/TASK_LEDGER.md` when an item is finished (history), the relevant design, and this file if a rule changes.
   A finished open item with no ledger row fails the build. **[build]**
 - Status lives in `docs/OPEN_ITEMS.md` (live) and `docs/TASK_LEDGER.md` (history) and nowhere else.
+  Released work is recorded in `CHANGELOG.md`, written from the ledger lines added since the last tag; the version rules are in design 54. **[build]**
   Live documents do not state test counts, commit hashes or `File.kt 123` line numbers, because they go stale.
   They name classes and functions, and a backticked class name must exist in the code.
   Every design and guide is listed in the overview's document map. **[build]**

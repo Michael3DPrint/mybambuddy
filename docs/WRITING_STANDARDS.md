@@ -92,6 +92,7 @@ State the type by structure, not by a label.
 | Guide | `docs/guides/*.md` | Numbered steps a person follows. |
 | Live status | `docs/OPEN_ITEMS.md` | Only open work, each with what is left and when it is done. |
 | History | `docs/TASK_LEDGER.md` | One line per finished item: what the app gained. No process, no mistakes. |
+| Release record | `CHANGELOG.md` | One section per released version, under Added, Changed and Fixed, for a user of the app. No dates, hashes or process. |
 
 ## Design document template
 

@@ -7,6 +7,11 @@ plugins {
     alias(libs.plugins.jetbrains.kotlin.plugin.serialization)
 }
 
+// The one place the version number lives (design 54). versionCode is MAJOR * 10000 + MINOR * 100 + PATCH, the same formula as VersionRules.
+val appVersionName: String = providers.fileContents(rootProject.layout.projectDirectory.file("version.properties")).asText.get()
+    .lineSequence().first { it.startsWith("VERSION_NAME=") }.substringAfter("=").trim()
+val appVersionCode: Int = appVersionName.split(".").map { it.toInt() }.let { (major, minor, patch) -> major * 10000 + minor * 100 + patch }
+
 android {
     namespace = "io.github.michael3dprint.mybambuddy"
     compileSdk {
@@ -17,13 +22,16 @@ android {
         applicationId = "io.github.michael3dprint.mybambuddy"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            versionNameSuffix = "-debug"
+        }
         release {
             optimization {
                 enable = true
@@ -45,6 +53,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -125,6 +134,8 @@ tasks.withType<Test>().configureEach {
         fileTree("../docs") { include("**/*.md", "**/*.txt") },
         "../README.md",
         "../AGENTS.md",
+        "../CHANGELOG.md",
+        "../version.properties",
         fileTree("src") { include("**/*.kt", "**/*.xml") },
     ).withPropertyName("checkedText").withPathSensitivity(PathSensitivity.RELATIVE)
     testLogging {
