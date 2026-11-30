@@ -35,13 +35,17 @@ fun InsertDialog(step: PendingInsert, onLoaded: () -> Unit, onCancel: () -> Unit
             }
             insertSteps(step).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Text(
-                "Nothing has been sent yet.",
+                insertNote(step),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
+
+/** What the pause says about sending: nothing yet, and what the tap on Loaded sends. The "may" is because the printer can still refuse (design 09). */
+internal fun insertNote(step: PendingInsert): String =
+    "Nothing has been sent yet. Loaded sends this spool to Bambuddy, which may set the slot to ${step.assessment.pushSummary}, with the spool's temperatures."
 
 /** The numbered instructions of the pause: where the spool goes, what the slot shows now, and to tap Loaded. */
 internal fun insertSteps(step: PendingInsert): List<String> {

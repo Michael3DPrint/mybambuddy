@@ -68,7 +68,8 @@ Done when the design is built, `./gradlew :app:check` passes, and the owner has 
 
 ## OI-74 Insert the spool, then load
 
-Design 55 adds a pause after the slot is picked: the owner puts the spool in, taps Loaded, and the existing confirmation then sends the assignment.
+Design 55 adds a pause after the slot is picked: the owner puts the spool in and taps Loaded, which sends the assignment unless the slot raises a warning.
+A tag scan from the slot sheet first shows the spool and waits for Load.
 It is built and unit-tested against fakes.
 Not verified: how a real AMS reports a slot right after a manual insert, and how the two dialogs feel on the phone.
 Done when the owner has loaded a spool this way on a real printer and reported the result.

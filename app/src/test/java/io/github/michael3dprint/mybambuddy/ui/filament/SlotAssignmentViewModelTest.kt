@@ -2,6 +2,7 @@ package io.github.michael3dprint.mybambuddy.ui.filament
 
 import io.github.michael3dprint.mybambuddy.data.api.ApiErrorType
 import io.github.michael3dprint.mybambuddy.data.api.ApiResult
+import io.github.michael3dprint.mybambuddy.domain.model.AmsTray
 import io.github.michael3dprint.mybambuddy.domain.model.PrintActivity
 import io.github.michael3dprint.mybambuddy.domain.model.PrinterCapabilities
 import kotlinx.coroutines.Dispatchers
@@ -99,6 +100,38 @@ class SlotAssignmentViewModelTest {
         vm.confirmInserted()
         advanceUntilIdle()
         assertEquals(unit, vm.confirmation.value?.unit)
+    }
+
+    private val emptySlotUnit = unit.copy(trays = listOf(AmsTray(2, "", "", "", null, null)))
+
+    @Test
+    fun `Loaded on a slot that looks empty sends with no second dialog`() = runTest(dispatcher) {
+        ams.units = ApiResult.Success(listOf(emptySlotUnit))
+        vm.requestLoad(spool, emptySlotUnit, 2, listOf(emptySlotUnit))
+        vm.confirmInserted()
+        advanceUntilIdle()
+        assertEquals(null, vm.confirmation.value)
+        assertEquals(listOf("load:5:1:0:2"), ams.calls)
+    }
+
+    @Test
+    fun `Loaded with a slot that reports another filament asks first and sends nothing`() = runTest(dispatcher) {
+        ams.units = ApiResult.Success(listOf(unit))
+        vm.requestLoad(spool, unit, 2, listOf(unit))
+        vm.confirmInserted()
+        advanceUntilIdle()
+        assertTrue(vm.confirmation.value != null)
+        assertTrue(ams.calls.isEmpty())
+    }
+
+    @Test
+    fun `Loaded with a material mismatch asks first and sends nothing`() = runTest(dispatcher) {
+        ams.units = ApiResult.Success(listOf(unit))
+        vm.requestLoad(spool.copy(material = "PETG"), unit, 2, listOf(unit))
+        vm.confirmInserted()
+        advanceUntilIdle()
+        assertTrue(vm.confirmation.value?.assessment?.warnings.orEmpty().isNotEmpty())
+        assertTrue(ams.calls.isEmpty())
     }
 
     @Test

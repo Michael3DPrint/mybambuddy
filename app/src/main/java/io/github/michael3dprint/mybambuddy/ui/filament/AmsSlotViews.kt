@@ -85,9 +85,8 @@ fun SlotPickerHost(viewModel: AmsViewModel, slotViewModel: SlotAssignmentViewMod
         }
     }
     LaunchedEffect(Unit) { actions.sync.changed.collect { viewModel.refresh() } }
-    LaunchedEffect(units) {
-        actions.scan.found.collect { found -> slotViewModel.requestLoad(found.spool, found.target.unit, found.target.trayId, units) }
-    }
+    // A scanned tag first shows the spool and waits for Load (design 55); units is read when Load is tapped.
+    ScanFoundHost(actions.scan) { found -> slotViewModel.requestLoad(found.spool, found.target.unit, found.target.trayId, units) }
 
     target?.let { slot ->
         ModalBottomSheet(

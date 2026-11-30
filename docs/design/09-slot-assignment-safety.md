@@ -8,6 +8,7 @@ Built; blocking rules for print state and RFID spools are in design 10.
 
 - One entry point is `SlotAssignmentViewModel.requestLoad`, then the insert pause and `confirmInserted` (design 55), then `confirmLoad`; slot tap, spool detail ("Load into AMS…") and NFC scan all reach it.
 - Always confirm, even with no warnings, because the action can reconfigure hardware, with no "don't ask again".
+  Amended by design 55: the confirmation is the Loaded dialog, which states what will be sent, and `ConfirmLoadDialog` is shown only when the slot raises a warning other than "slot looks empty".
 - Validate twice: `SlotAssignmentViewModel` for fast feedback and `AmsRepositoryImpl.loadSpool` so a bad request is never sent (spool and printer ids above zero, AMS id zero or more, tray 0 to 3).
 - A material mismatch compares names by their letters and digits only, ignoring case, and only when both sides are non-blank.
 - A slot that reports a filament with no spool recorded raises `SlotWarning.OverwritesDetected`.

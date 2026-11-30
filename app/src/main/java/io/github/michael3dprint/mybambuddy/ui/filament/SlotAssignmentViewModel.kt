@@ -12,6 +12,7 @@ import io.github.michael3dprint.mybambuddy.domain.model.Spool
 import io.github.michael3dprint.mybambuddy.domain.policy.ReadBack
 import io.github.michael3dprint.mybambuddy.domain.policy.SlotLoadPolicy
 import io.github.michael3dprint.mybambuddy.domain.policy.SlotReadBack
+import io.github.michael3dprint.mybambuddy.domain.policy.SlotWarning
 import io.github.michael3dprint.mybambuddy.domain.repo.AmsRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -78,7 +79,8 @@ class SlotAssignmentViewModel(private val ams: AmsRepository) : ViewModel() {
             viewModelScope.launch { _messages.emit(SlotLoadPolicy.message(blocker, unit.printerName)) }
             return
         }
-        _insertStep.value = PendingInsert(spool, unit, trayId, units)
+        val assessment = SlotLoadPolicy.assess(spool, unit, tray, units.ifEmpty { listOf(unit) })
+        _insertStep.value = PendingInsert(spool, unit, trayId, units, assessment)
     }
 
     fun cancelInsert() {
@@ -86,8 +88,9 @@ class SlotAssignmentViewModel(private val ams: AmsRepository) : ViewModel() {
     }
 
     /**
-     * The user says the spool is in. Reads that one slot again (a GET) so the confirmation shows what it holds now, keeping the data
-     * already shown when the read fails, then assesses the load and asks for the confirmation. Sends no write.
+     * The user says the spool is in, which is their confirmation. Reads that one slot again (a GET), keeping the data already shown when
+     * the read fails, and assesses the load. With no warning other than "the slot looks empty" (normal right after a non-RFID spool is
+     * inserted) it sends the assignment; otherwise it asks for the confirmation first (design 55).
      */
     fun confirmInserted() {
         val step = _insertStep.value ?: return
@@ -111,20 +114,9 @@ class SlotAssignmentViewModel(private val ams: AmsRepository) : ViewModel() {
                 return@launch
             }
             val units = step.units.map { if (it.printerId == unit.printerId && it.amsId == unit.amsId) unit else it }
-            _confirmation.value =
-                PendingAssignment(
-                    step.spool,
-                    unit,
-                    step.trayId,
-                    SlotLoadPolicy.assess(
-                        step.spool,
-                        unit,
-                        tray,
-                        units.ifEmpty {
-                            listOf(unit)
-                        },
-                    ),
-                )
+            val assessment = SlotLoadPolicy.assess(step.spool, unit, tray, units.ifEmpty { listOf(unit) })
+            val pending = PendingAssignment(step.spool, unit, step.trayId, assessment)
+            if (assessment.warnings.all { it is SlotWarning.SlotLooksEmpty }) send(pending) else _confirmation.value = pending
         }
     }
 
@@ -139,13 +131,17 @@ class SlotAssignmentViewModel(private val ams: AmsRepository) : ViewModel() {
     fun confirmLoad() {
         val p = _confirmation.value ?: return
         _confirmation.value = null
+        send(p)
+    }
+
+    private fun send(p: PendingAssignment) {
         viewModelScope.launch {
             when (val result = ams.loadSpool(p.spool.id, p.unit.printerId, p.unit.amsId, p.trayId, p.unit.printerName)) {
                 is ApiResult.Error -> _messages.emit(result.toUiErrorState().message)
                 is ApiResult.Success -> {
                     _changed.emit(Unit)
                     if (result.data.pendingConfig == true) {
-                        _messages.emit("Saved. The slot looks empty, so Bambuddy will set it up when you insert the spool.")
+                        _messages.emit("Saved. The slot looks empty, so Bambuddy will set it up when the printer detects the spool.")
                     } else {
                         _messages.emit("Sent to the printer. Checking the slot…")
                         readBack(p)
