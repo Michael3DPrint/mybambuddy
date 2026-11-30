@@ -215,6 +215,9 @@ private fun SlotTile(unitName: String, tray: AmsTray, linkedSpool: Spool?, modif
                 Text(
                     fill?.let { "~${it.grams} g" } ?: "—",
                     style = MaterialTheme.typography.labelSmall,
+                    // One line: a four-digit amount such as 1000 must not push the "g" onto a second line in the narrow tile.
+                    maxLines = 1,
+                    softWrap = false,
                     color = if (low) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
