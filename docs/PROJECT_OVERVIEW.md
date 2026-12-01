@@ -191,6 +191,7 @@ Reading order for a newcomer: `README.md`, this file, `docs/ENGINEERING_STANDARD
 | `docs/design/59-navigation-keys-and-reducer.md` | Navigation keys and the reducer |
 | `docs/design/60-navigation-shell-and-tabs.md` | Navigation shell and tabs |
 | `docs/design/61-navigation-pages-and-overlays.md` | Printer page, Alerts, Help, print flow and queue job |
+| `docs/design/62-mermaid-diagrams.md` | Mermaid diagrams |
 | `docs/design/63-screen-transitions.md` | Tab crossfade and page slide |
 | `docs/design/filament-ams-drying-nfc-barcode.md` | Filament tab: spools, AMS, drying, NFC tags and barcode |
 

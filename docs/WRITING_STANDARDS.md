@@ -36,7 +36,9 @@ The rules are written for AI agents and humans alike: each one is specific, and 
 7. **Give each fact one home.**
    Live status lives only in `OPEN_ITEMS.md`; finished-work history lives only in `TASK_LEDGER.md`; rules live only in `ENGINEERING_STANDARDS.md` and this file.
    Other documents do not carry status.
-8. **Trace every diagram against the code.**
+8. **Draw flows in Mermaid, and trace every diagram against the code.**
+   Write a flow, a state machine or a data flow as a Mermaid fence, and keep wireframes as ASCII in a `text` fence (design 62).
+   Use lowercase node ids and put the real class names in the labels.
    A data-flow or wire diagram shows how data moves from area to area, so each arrow must exist in the code.
    Follow the real chain by reading it: screen, view model, repository interface in `domain/repo`, implementation in `data/repo`, Retrofit interface and endpoint, DTO, mapper, domain model, state, and any store or cache.
    Name the real classes, draw the real direction, and include events that flow back (for example a `changed` event that triggers a refresh).
@@ -71,8 +73,8 @@ Sentence, good: "The network scan uses its own client, which never carries the A
   Do not hard-wrap inside a sentence.
 - Use `-` for bullets and `1.` for numbered lists.
   Indent nested lists by two spaces.
-- Fence code, commands and diagrams, and give the fence a language (`kotlin`, `bash`, `text`).
-  Use `text` for ASCII wireframes and flows.
+- Fence code, commands and diagrams, and give the fence a language (`kotlin`, `bash`, `text`, `mermaid`).
+  Use `text` for ASCII wireframes and `mermaid` for flows, state machines and data flows.
 - Use backticks for code, file paths, class names and commands.
   Use relative links between documents.
 - End each file with one newline.
@@ -130,6 +132,7 @@ Then remove the file, its row in the document map in `docs/PROJECT_OVERVIEW.md`,
 - The build checks part of this:
   - the Markdown format rules in the Formatting section;
   - relative links and images that must resolve, image alt text and size, and unused images (design 57);
+  - Mermaid diagrams that are well formed, and no ASCII flow in any design (design 62);
   - class names in backticks and in diagrams that the code must declare, and file names that must exist;
   - no line citations or test counts, and every design and guide in the document map.
 - From design 53 on, the build also checks the Facts shown table, that one fact has one formatter across designs, and the Live check line.

@@ -66,4 +66,5 @@ When an open item is finished, move it here in the same change.
 - Consistency checks: one home per rule, document names the code declares, a facts table and a live check in new designs, and document tests that re-run when a document changes.
 - One home for color hex reading, tag ID cleaning, temperature, time-left, amount-left and status words.
 - Secret and vulnerability scans, a security policy and third-party notices.
+- Mermaid for every flow and data flow in the designs, checked by the build (design 62).
 - The package name `io.github.michael3dprint.mybambuddy` and the Apache-2.0 license.
