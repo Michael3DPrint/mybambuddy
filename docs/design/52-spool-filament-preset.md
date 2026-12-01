@@ -22,7 +22,7 @@ The design is not built; the open item is OI-65.
   A preset bound to a printer model would configure a slot with a profile another printer lacks, and Bambuddy's spool form leaves that choice to the owner.
 - With no such match, the preset is the built-in "Generic" filament for the material (for example "Generic PLA"), looked up by name in the built-in list, so no preset ID is written into the app.
   When that list cannot be read or has no such entry, the app sends no preset, and the server applies its own generic fallback when the spool is loaded.
-- Presets are chosen for barcode drafts only; a spool added by hand or from the catalog is sent as today.
+- Presets are chosen for barcode drafts only; a spool added by hand or from the catalog is sent without a preset.
 - The preset rule is a pure function in its own class and the reads are a separate repository, so `BarcodeResolver` does not change.
 
 ## Design
@@ -38,15 +38,20 @@ The design is not built; the open item is OI-65.
  +-----------------------------------------+
 ```
 
-```text
- barcode Draft
-   -> read local profiles, cloud presets, built-in filaments (each optional)
-        exactly one of the owner's presets fits  -> that preset
-        else "Generic <material>" in the built-in list -> that preset
-        else                                     -> no preset sent
-   -> the form shows the preset as a read-only line
- Save -> FilamentViewModel.save -> SpoolRepository.createSpool
-      -> POST spoolman/inventory/spools or POST inventory/spools, with slicer_filament and slicer_filament_name
+```mermaid
+flowchart TD
+  draft["barcode Draft"] --> reads["read local profiles, cloud presets, built-in filaments: each optional"]
+  reads --> one{"exactly one of the owner's presets fits?"}
+  one -- yes --> own["that preset"]
+  one -- no --> generic{"Generic filament for the material in the built-in list?"}
+  generic -- yes --> gen["that preset"]
+  generic -- no --> none["no preset sent"]
+  own --> form["the form shows the preset as a read-only line"]
+  gen --> form
+  none --> form
+  form -- Save --> save[FilamentViewModel.save]
+  save --> create[SpoolRepository.createSpool]
+  create --> post["POST spoolman/inventory/spools or POST inventory/spools, with slicer_filament and slicer_filament_name"]
 ```
 
 ## Behavior

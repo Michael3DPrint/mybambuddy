@@ -14,12 +14,13 @@ The design is built; how it sounds and looks on a device is not verified by the 
 
 ## Design
 
-```text
- AmsTray + AmsUnit + Spool -> SlotFillRule -> SlotSpeech.describe -> semantics of the slot tile
- any display string -> SpokenText.of -> Spoken / Heading / spokenAs -> contentDescription of that Text
- WidgetRow -> WidgetSpeech.row -> content description of the widget row
- LocalDensity.fontScale -> LargeFont.isLarge -> layout choice
- theme and widget color resources -> ContrastRulesTest
+```mermaid
+flowchart LR
+  tray["AmsTray + AmsUnit + Spool"] --> fill["SlotFillRule"] --> describe["SlotSpeech.describe"] --> tile["semantics of the slot tile"]
+  text["any display string"] --> spoken["SpokenText.of"] --> desc["Spoken / Heading / spokenAs"] --> cd["contentDescription of that Text"]
+  row["WidgetRow"] --> wrow["WidgetSpeech.row"] --> wcd["content description of the widget row"]
+  density["LocalDensity.fontScale"] --> large["LargeFont.isLarge"] --> layout["layout choice"]
+  colors["theme and widget color resources"] --> contrast["ContrastRulesTest"]
 ```
 
 ```text

@@ -21,56 +21,89 @@ The design is built; the Bambuddy facts below come from its 1.3.0 source.
 
 How Bambuddy handles an assign request (from the Bambuddy 1.3.0 source; not checked against a running server):
 
-```text
- PHONE                       BAMBUDDY                                     PRINTER (MQTT)
- 1 POST assign ------------> 2 validate spool (404 / 400)
-                             3 read last known tray state (cached telemetry, no live query)
-                             4 DB under locks: move=true deletes the spool's other slots,
-                               replaces the row for this slot, inserts, commits
-                               (from here the record is saved)
-                             5 slot definitely empty (state 9/10, no presence bit)?
-                                 yes: skip the push, mark pending_config
-                                 no:  6
-                             6 publish ams_filament_setting ---------> firmware applies or refuses
-                                 (type, sub-brand, color, nozzle temps,   (a refusal is only logged)
-                                  tray_info_idx, setting_id)
-                             7 publish extrusion_cali_sel -------------> stored K profile, or
-                                                                         cali_idx = -1 = reset to default
-                             8 register read-back (30 s) + request a status push
- 9 HTTP 200 <--------------- (built-in route: configured / pending_config; Spoolman route: spool only)
-                             10 printer pushes tray telemetry; Bambuddy compares tray_info_idx
-                                match: WebSocket spool_assignment_verified true
-                                no match after 30 s: same event, verified false (web UI only)
+```mermaid
+sequenceDiagram
+  participant phone as Phone
+  participant bb as Bambuddy
+  participant printer as Printer (MQTT)
+  phone->>bb: 1 POST assign
+  bb->>bb: 2 validate spool (404 / 400)
+  bb->>bb: 3 read last known tray state (cached telemetry, no live query)
+  bb->>bb: 4 DB under locks: move=true deletes the spool's other slots, replaces the row for this slot, inserts, commits (from here the record is saved)
+  bb->>bb: 5 slot definitely empty (state 9/10, no presence bit)? yes: skip the push, mark pending_config. no: continue with 6
+  bb->>printer: 6 publish ams_filament_setting (type, sub-brand, color, nozzle temps, tray_info_idx, setting_id)
+  Note right of printer: firmware applies or refuses (a refusal is only logged)
+  bb->>printer: 7 publish extrusion_cali_sel
+  Note right of printer: stored K profile, or cali_idx = -1 = reset to default
+  bb->>bb: 8 register read-back (30 s) and request a status push
+  bb-->>phone: 9 HTTP 200 (built-in route: configured / pending_config, Spoolman route: spool only)
+  printer->>bb: 10 pushes tray telemetry
+  bb->>bb: Bambuddy compares tray_info_idx
+  Note over bb: match: WebSocket spool_assignment_verified true
+  Note over bb: no match after 30 s: same event, verified false (web UI only)
 ```
 
 The app's flow:
 
-```text
- requestLoad
-   validate ids ---bad---> message
-   early preflight (shown data) ---blocker---> message naming it, no dialog
-   ConfirmLoadDialog (warnings + calibration note) ---Cancel---> nothing
- loadSpool
-   validate ids again
-   GET printers/{id}/status ---failed---> "Can't check <printer> right now", nothing sent
-   slot not in the reply ---> "That slot was not found on the printer.", nothing sent
-   SlotLoadPolicy.preflight(status) ---blocker---> message, nothing sent
-   POST assign (one attempt)
-   Spoolman route: reply body not read, so no pending_config and the read-back follows
-   pending_config true ---> "Saved. The slot looks empty, so Bambuddy will set it up when you insert the spool."
-   else "Sent to the printer. Checking the slot..." then read the slot back (after 3 s, then 7 s more)
-     match ---> "Printer confirmed: ..."
-     no match ---> "Saved, but the printer still shows ... It may have refused the change."
-     never readable ---> "Saved, but the slot couldn't be re-read to confirm it."
+```mermaid
+flowchart TD
+  req[requestLoad] --> v1{"validate ids"}
+  v1 -- bad --> m1[message]
+  v1 -- ok --> early{"early preflight (shown data)"}
+  early -- blocker --> m2["message naming it, no dialog"]
+  early -- ok --> dlg["ConfirmLoadDialog (warnings + calibration note)"]
+  dlg -- Cancel --> n1[nothing]
+  dlg -- Load --> ls[loadSpool]
 ```
 
-```text
- ConfirmLoadDialog -> SlotAssignmentViewModel.requestLoad / confirmLoad -> AmsRepository.loadSpool -> AmsRepositoryImpl
-   early: AmsUnit.capabilities + AmsTray.hasRfidTag (from AmsRepositoryImpl.getAms) -> SlotLoadPolicy.preflight -> first blocker's message
-   late:  AmsApi.getPrinterAmsStatus (GET printers/{id}/status) -> PrinterAmsStatusDto -> toCapabilities() -> SlotLoadPolicy.preflight
-   write: AmsApi.assignInventorySlot or assignSpoolmanSlot (POST) -> reply body -> SlotAssignResultDto.parseOrNull -> SlotLoadResult(pendingConfig)
-   back:  SlotAssignmentViewModel.readBack -> AmsRepository.getTray -> AmsApi.getPrinterAmsStatus -> SlotReadBack.compare -> message
-   event: SlotAssignmentViewModel.changed -> FilamentScreen and PrinterFilamentSection call AmsViewModel.refresh
+Then loadSpool checks again before it writes.
+
+```mermaid
+flowchart TD
+  ls[loadSpool] --> v2["validate ids again"]
+  v2 --> get{"GET printers/{id}/status"}
+  get -- failed --> m1["Can't check #lt;printer#gt; right now, nothing sent"]
+  get -- ok --> slot{"slot in the reply?"}
+  slot -- no --> m2["That slot was not found on the printer., nothing sent"]
+  slot -- yes --> pf{"SlotLoadPolicy.preflight(status)"}
+  pf -- blocker --> m3["message, nothing sent"]
+  pf -- ok --> post["POST assign (one attempt)"]
+  post -- "Spoolman route" --> sm["reply body not read, so no pending_config and the read-back follows"]
+  post -- "pending_config true" --> pc["Saved. The slot looks empty, so Bambuddy will set it up when you insert the spool."]
+  post -- otherwise --> rb["Sent to the printer. Checking the slot...<br/>then read the slot back (after 3 s, then 7 s more)"]
+  sm --> rb
+  rb -- match --> ok["Printer confirmed: ..."]
+  rb -- "no match" --> nm["Saved, but the printer still shows ... It may have refused the change."]
+  rb -- "never readable" --> nr["Saved, but the slot couldn't be re-read to confirm it."]
+```
+
+```mermaid
+flowchart LR
+  dlg[ConfirmLoadDialog] --> vm["SlotAssignmentViewModel.requestLoad / confirmLoad"]
+  vm --> load[AmsRepository.loadSpool]
+  load --> impl[AmsRepositoryImpl]
+  impl --> e1["early: AmsUnit.capabilities + AmsTray.hasRfidTag<br/>from AmsRepositoryImpl.getAms"]
+  e1 --> pre1[SlotLoadPolicy.preflight]
+  pre1 --> msg["first blocker's message"]
+  impl --> l1["late: AmsApi.getPrinterAmsStatus<br/>GET printers/{id}/status"]
+  l1 --> dto[PrinterAmsStatusDto]
+  dto --> cap["toCapabilities()"]
+  cap --> pre2[SlotLoadPolicy.preflight]
+```
+
+The write, the read-back and the refresh follow.
+
+```mermaid
+flowchart LR
+  w1["write: AmsApi.assignInventorySlot or assignSpoolmanSlot (POST)"] --> body[reply body]
+  body --> parse[SlotAssignResultDto.parseOrNull]
+  parse --> res["SlotLoadResult(pendingConfig)"]
+  b1["back: SlotAssignmentViewModel.readBack"] --> tray[AmsRepository.getTray]
+  tray --> status[AmsApi.getPrinterAmsStatus]
+  status --> cmp[SlotReadBack.compare]
+  cmp --> msg[message]
+  ev["event: SlotAssignmentViewModel.changed"] --> screens["FilamentScreen and PrinterFilamentSection"]
+  screens --> refresh[AmsViewModel.refresh]
 ```
 
 ## Behavior

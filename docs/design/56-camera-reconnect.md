@@ -31,20 +31,24 @@ Facts shown: none; this design changes when the stream is opened, not what any s
  +---------------------------------+
 ```
 
-```text
- screen STARTED
-   -> clear frame, failures = 0
-   -> open stream (GET camera/stream)
-        frame arrives            -> show it, failures = 0
-        ends or fails            -> clear frame, failures + 1
-             failures < 5        -> wait Backoff(1 s .. 15 s), open again
-             failures = 5        -> show "unavailable"; stop
- screen STOPPED (background, navigate away) -> connection closed, nothing retried
+```mermaid
+flowchart TD
+  started["screen STARTED"] --> clear["clear frame, failures = 0"]
+  clear --> open["open stream: GET camera/stream"]
+  open -- "frame arrives" --> show["show it, failures = 0"]
+  open -- "ends or fails" --> fail["clear frame, failures + 1"]
+  fail -- "fewer than 5 failures" --> wait["wait Backoff, 1 s to 15 s, open again"]
+  wait --> open
+  fail -- "5 failures" --> unavailable["show unavailable; stop"]
+  stopped["screen STOPPED: background, navigate away"] --> closed["connection closed, nothing retried"]
 ```
 
-```text
- PrinterCameraCard -> LiveCameraView -> MjpegStream.frames (GET) -> frame
- LiveCameraView -> CameraReconnect.shouldRetry / CameraReconnect.waitMillis
+```mermaid
+flowchart LR
+  card[PrinterCameraCard] --> view[LiveCameraView]
+  view --> frames["MjpegStream.frames: GET"]
+  frames --> frame[frame]
+  view --> rule["CameraReconnect.shouldRetry and CameraReconnect.waitMillis"]
 ```
 
 ## Behavior

@@ -27,17 +27,30 @@ The design is built; a real Run again, paging past the first page and archives o
  +---------------------------------------------------+
 ```
 
-```text
- PreviousPrintsTab -> PreviousPrintsViewModel -> ArchiveRepository.page / picture
-   -> ArchiveRepositoryImpl -> HistoryApi GET archives/ (limit, offset, printer) and GET archives/{id}/thumbnail
-   -> toHistoryItem -> HistoryItem -> PreviousPrintsState (filter applied to the loaded items)
+```mermaid
+flowchart TD
+  tab[PreviousPrintsTab] --> vm[PreviousPrintsViewModel]
+  vm --> repo["ArchiveRepository.page / picture"]
+  repo --> impl[ArchiveRepositoryImpl]
+  impl --> api["HistoryApi GET archives/ (limit, offset, printer)<br/>and GET archives/{id}/thumbnail"]
+  api --> item["toHistoryItem to HistoryItem"]
+  item --> state["PreviousPrintsState<br/>filter applied to the loaded items"]
+```
 
- Run again -> PrintFlowViewModel.begin(printerId, ArchiveRef) -> openAgain
-   -> PrintFileRepository.openArchive -> PrintFileApi GET archives/{id}/plates (same shape as the library's) -> PrintFile (fromArchive)
-   -> review: the existing validation (sliced for this model, slots, plate cleared)
-   -> Add to queue: PrintFileRepository.stage -> QueueApi POST queue/ { archive_id, printer, plate, ams_mapping, manual start }
-   -> Start print: the existing confirmation, stage, start once, then the start check (design 35)
- plates read fails (archive gone or file missing) -> back to the source step with the reason; nothing is created
+Run again opens the archive in the print flow.
+
+```mermaid
+flowchart TD
+  again["Run again"] --> begin["PrintFlowViewModel.begin(printerId, ArchiveRef)"]
+  begin --> open[openAgain]
+  open --> arch[PrintFileRepository.openArchive]
+  arch --> plates["PrintFileApi GET archives/{id}/plates<br/>same shape as the library's"]
+  plates --> file["PrintFile (fromArchive)"]
+  file --> review["review: the existing validation<br/>sliced for this model, slots, plate cleared"]
+  review --> queue["Add to queue: PrintFileRepository.stage"]
+  queue --> post["QueueApi POST queue/<br/>archive_id, printer, plate, ams_mapping, manual start"]
+  review --> start["Start print: the existing confirmation, stage, start once,<br/>then the start check (design 35)"]
+  plates -- "read fails: archive gone or file missing" --> source["back to the source step with the reason<br/>nothing is created"]
 ```
 
 ## Behavior

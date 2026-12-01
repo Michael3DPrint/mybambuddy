@@ -32,20 +32,33 @@ Queue tab: [Queue] [Previous prints]
 Empty: "Nothing is queued"
 ```
 
-```text
-QueueScreen -> QueueViewModel -> QueueRepository (CachingQueueRepository -> QueueRepositoryImpl) -> QueueApi
-  getQueue       GET queue/                     (saved by CachedSource, ignored after one hour)
-  move           POST queue/reorder             (QueueOrdering.move)
-  start          POST queue/{id}/start?skip_filament_check=
-  cancel         POST queue/{id}/cancel
-  remove         DELETE queue/{id}
-  resume         POST queue/printer/{printerId}/resume
-  update         PATCH queue/{id}               (job page, design 42)
-  picture        GET library/files/{id}/thumbnail or archives/{id}/thumbnail
-QueueItemDto -> QueueItem -> QueueState.Success(PrinterFilter.queue(items, printerId))
+```mermaid
+flowchart TD
+  screen[QueueScreen] --> vm[QueueViewModel]
+  vm --> repo[QueueRepository]
+  repo --> caching[CachingQueueRepository]
+  caching --> impl[QueueRepositoryImpl]
+  impl --> api[QueueApi]
+  api --> getq["getQueue: GET queue/<br/>saved by CachedSource, ignored after one hour"]
+  api --> move["move: POST queue/reorder<br/>QueueOrdering.move"]
+  api --> start["start: POST queue/{id}/start?skip_filament_check="]
+  api --> cancel["cancel: POST queue/{id}/cancel"]
+  api --> remove["remove: DELETE queue/{id}"]
+  api --> resume["resume: POST queue/printer/{printerId}/resume"]
+  api --> update["update: PATCH queue/{id}<br/>job page, design 42"]
+  api --> picture["picture: GET library/files/{id}/thumbnail or archives/{id}/thumbnail"]
+```
+
+The reply becomes the screen state.
+
+```mermaid
+flowchart LR
+  dto[QueueItemDto] --> item[QueueItem]
+  item --> state["QueueState.Success(PrinterFilter.queue(items, printerId))"]
+```
+
 After a write succeeds the ViewModel calls refresh.
 The repository reads at most 500 jobs.
-```
 
 ## Behavior
 

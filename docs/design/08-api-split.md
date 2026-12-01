@@ -16,16 +16,29 @@ The design is built.
 
 ## Design
 
-```text
-Screen ► ViewModel ► domain repository ► data/repo implementation ► data/api interface ► OkHttp ► Bambuddy
+```mermaid
+flowchart LR
+  screen[Screen] --> vm[ViewModel]
+  vm --> domain["domain repository"]
+  domain --> impl["data/repo implementation"]
+  impl --> api["data/api interface"]
+  api --> http[OkHttp]
+  http --> server[Bambuddy]
+```
 
-PrinterRepositoryImpl, PollingLiveUpdates, ReadinessCheckImpl ► PrinterApi
-PrintControlRepositoryImpl                                    ► PrinterControlApi
-HistoryRepositoryImpl, ArchiveRepositoryImpl                  ► HistoryApi
-SpoolRepositoryImpl, InventoryModeProvider                    ► InventoryApi
-AmsRepositoryImpl                                             ► AmsApi and PrinterApi
-CameraTokenProvider, CoilImageLoaderFactory                    ► CameraApi
-ServerProbeApis (Setup, Settings test connection)             ► PrinterApi and SystemApi
+Each implementation uses its own API interface.
+
+```mermaid
+flowchart LR
+  a["PrinterRepositoryImpl, PollingLiveUpdates, ReadinessCheckImpl"] --> pa[PrinterApi]
+  b[PrintControlRepositoryImpl] --> pca[PrinterControlApi]
+  c["HistoryRepositoryImpl, ArchiveRepositoryImpl"] --> ha[HistoryApi]
+  d["SpoolRepositoryImpl, InventoryModeProvider"] --> ia[InventoryApi]
+  e[AmsRepositoryImpl] --> aa[AmsApi]
+  e --> pa
+  f["CameraTokenProvider, CoilImageLoaderFactory"] --> ca[CameraApi]
+  g["ServerProbeApis (Setup, Settings test connection)"] --> pa
+  g --> sa[SystemApi]
 ```
 
 `AppContainer` builds the shared client and each service.

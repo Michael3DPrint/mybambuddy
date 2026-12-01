@@ -23,14 +23,25 @@ The design is built; it reads only and sends nothing to the printer.
  +------------------------------------+        (o) Spare PLA Grey
 ```
 
-```text
- FilamentScreen (Spools section opens) -> AmsViewModel.refresh
-   -> AmsRepository.getAms -> AmsRepositoryImpl
-        -> AmsApi.getSpoolmanSlotAssignments or AmsApi.getInventoryAssignments (by Spoolman mode) -> SlotAssignmentDto -> loadedSpoolId per AmsTray
-   -> AmsListState.Success(units) -> SpoolLocations.of(units) -> spool id to text -> "Loaded: ..." on each spool card
+```mermaid
+flowchart TD
+  screen["FilamentScreen (Spools section opens)"] --> refresh[AmsViewModel.refresh]
+  refresh --> get[AmsRepository.getAms]
+  get --> impl[AmsRepositoryImpl]
+  impl --> api["AmsApi.getSpoolmanSlotAssignments or AmsApi.getInventoryAssignments<br/>by Spoolman mode"]
+  api --> dto["SlotAssignmentDto: loadedSpoolId per AmsTray"]
+  dto --> ok["AmsListState.Success(units)"]
+  ok --> loc["SpoolLocations.of(units): spool id to text"]
+  loc --> card["Loaded: ... on each spool card"]
+```
 
- slot sheet (tap a slot) -> the units already loaded -> whereLoaded(units, slot)
-   -> "In this slot" or "In AMS n slot m" per spool row
+The slot sheet reuses the units that are already loaded.
+
+```mermaid
+flowchart TD
+  sheet["slot sheet (tap a slot)"] --> units[the units already loaded]
+  units --> where["whereLoaded(units, slot)"]
+  where --> text["In this slot or In AMS n slot m per spool row"]
 ```
 
 ## Behavior

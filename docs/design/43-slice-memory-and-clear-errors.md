@@ -41,12 +41,19 @@ Anything remembered that no longer exists (a deleted preset, a plate not in `Bed
  Last used: Textured PEI Plate. Check it is still the plate on the printer.
 ```
 
-```text
- SlicePageDialog -> SliceFlow (built by PrintFlowViewModel and by QueueJobViewModel)
-   open:   SliceMemoryStore.load -> SliceMemoryRules (bed, process, filament, options) -> SliceState
-   Slice:  PrintFileRepository.startSlice -> Bambuddy accepts -> SliceFlow.remember
-             -> SliceMemoryRules.after -> SliceMemoryStore.save
-             -> SliceMemoryFileStore -> JsonCacheStore file "slice-memory" in the cache directory
+```mermaid
+flowchart TD
+  dialog[SlicePageDialog] --> flow["SliceFlow<br/>built by PrintFlowViewModel and by QueueJobViewModel"]
+  flow -- open --> load[SliceMemoryStore.load]
+  load --> rules["SliceMemoryRules<br/>bed, process, filament, options"]
+  rules --> state[SliceState]
+  flow -- Slice --> start[PrintFileRepository.startSlice]
+  start --> accepts[Bambuddy accepts]
+  accepts --> remember[SliceFlow.remember]
+  remember --> after[SliceMemoryRules.after]
+  after --> save[SliceMemoryStore.save]
+  save --> file[SliceMemoryFileStore]
+  file --> json["JsonCacheStore file slice-memory in the cache directory"]
 ```
 
 The file holds preset ids and names only, is size-capped, never expires and is written atomically.
@@ -56,10 +63,19 @@ The file holds preset ids and names only, is size-capped, never expires and is w
  Expanded:  each error explained with a wiki link (design 03)
             [ Clear errors ]   (off with the tool's reason when clearing is unavailable)
             "Clearing tells the printer to drop these errors; it does not fix their cause."
+```
 
- HmsAdviceCard (PrinterDetailScreen) -> ClearErrorsDialog -> PrinterDetailViewModel.execute(ClearHms)
-   -> PrintControlRepository.clearHms (PrintControlRepositoryImpl) -> gated(PrinterTool.CLEAR_ERRORS) -> PrinterControlApi POST printers/{id}/hms/clear
-   -> message "HMS errors cleared"; the card updates from the next poll
+The clear command runs through these steps.
+
+```mermaid
+flowchart TD
+  card["HmsAdviceCard in PrinterDetailScreen"] --> dialog[ClearErrorsDialog]
+  dialog --> vm["PrinterDetailViewModel.execute(ClearHms)"]
+  vm --> repo["PrintControlRepository.clearHms in PrintControlRepositoryImpl"]
+  repo --> gate["gated(PrinterTool.CLEAR_ERRORS)"]
+  gate --> api["PrinterControlApi POST printers/{id}/hms/clear"]
+  api --> msg["message: HMS errors cleared"]
+  msg --> poll[The card updates from the next poll]
 ```
 
 Nothing is cleared without the confirmation.

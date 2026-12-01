@@ -26,24 +26,50 @@ The design is built; the PATCH, the create with `insert_position` and a re-slice
             Filament 1: PLA   [ AMS tiles, chosen slot outlined ]
             Print options: bed levelling, flow calibration, vibration calibration, layer inspection, timelapse, use AMS
             findings from `PrintValidation`, as in the print review
- Slicing:   [ Re-slice ] -> slice page (design 40, shown over this page)
+ Slicing:   [ Re-slice ] opens the slice page (design 40, shown over this page)
  bottom bar: [ Save changes ]  (off until something differs, says why it is off)
 ```
 
-```text
- open: QueueJobViewModel.open -> QueueRepository.getQueue (the list is read again, so the job is fresh)
-       + PrinterRepository.fetchPrinters + AmsRepository.getAms + PrintFileRepository.open (plates of the job's library file)
-       -> QueueJobState (settings, chosen slots from JobEdit.chosenFrom, findings from PrintValidation) -> picture via QueueRepository.picture
- edit -> QueueJobViewModel.edit -> JobEdit.diff -> JobChange; PrintValidation re-runs
- Save -> confirmation (JobEdit.lines) -> QueueRepository.update -> QueueApi PATCH queue/{id} (only changed fields)
-       409 -> "no longer waiting", reload;  other error -> message;  success -> reload and mark the queue changed
- Re-slice -> SliceFlow.open (printer model, AMS slots) -> sliced PrintFile -> QueueJobState.replacement -> confirmation
-       -> PrintFileRepository.stage (POST queue/, manual_start true, insert_position = old position, options carried, cleanup true)
-          fails -> nothing removed, reason shown
-          ok -> QueueRepository.remove (DELETE queue/{id})
-                fails -> "The new job was added, but the old one could not be removed ... Both are in the queue."
-                ok -> page closes
- close -> the queue list reloads through the callback given to LocalOpenQueueJob
+Opening the page reads the queue, the printers, the AMS units and the plates:
+
+```mermaid
+flowchart TD
+  open["QueueJobViewModel.open"] --> queue["QueueRepository.getQueue<br/>the list is read again, so the job is fresh"]
+  open --> printers["PrinterRepository.fetchPrinters"]
+  open --> ams["AmsRepository.getAms"]
+  open --> plates["PrintFileRepository.open<br/>plates of the job's library file"]
+  queue --> state["QueueJobState<br/>settings, chosen slots from JobEdit.chosenFrom, findings from PrintValidation"]
+  printers --> state
+  ams --> state
+  plates --> state
+  state --> pic["picture via QueueRepository.picture"]
+  edit["edit: QueueJobViewModel.edit"] --> diff["JobEdit.diff"] --> change["JobChange"]
+  change --> rerun["PrintValidation re-runs"]
+  close["close"] --> reload["the queue list reloads through the callback given to LocalOpenQueueJob"]
+```
+
+Save sends only the changed fields:
+
+```mermaid
+flowchart TD
+  save["Save"] --> confirm["confirmation: JobEdit.lines"]
+  confirm --> update["QueueRepository.update"] --> patch["QueueApi PATCH queue/{id}<br/>only changed fields"]
+  patch -- 409 --> gone["no longer waiting, reload"]
+  patch -- other error --> msg["message"]
+  patch -- success --> ok["reload and mark the queue changed"]
+```
+
+Re-slice stages a new job and then removes the old one:
+
+```mermaid
+flowchart TD
+  reslice["Re-slice"] --> open["SliceFlow.open<br/>printer model, AMS slots"]
+  open --> file["sliced PrintFile"] --> repl["QueueJobState.replacement"] --> confirm["confirmation"]
+  confirm --> stage["PrintFileRepository.stage<br/>POST queue/, manual_start true, insert_position = old position, options carried, cleanup true"]
+  stage -- fails --> nothing["nothing removed, reason shown"]
+  stage -- ok --> remove["QueueRepository.remove<br/>DELETE queue/{id}"]
+  remove -- fails --> both["The new job was added, but the old one could not be removed ... Both are in the queue."]
+  remove -- ok --> closes["page closes"]
 ```
 
 ## Behavior

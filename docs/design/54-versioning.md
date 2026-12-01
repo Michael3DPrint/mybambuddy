@@ -46,26 +46,30 @@ Nothing on screen changes; the version appears in the Android app settings and i
 
 ## Flow
 
-```text
- want a release
-   -> ./gradlew :app:ktlintSourcesFormat :app:check
-        fails -> fix first; no release
-   -> list the finished items since the last release (ledger lines added since the last tag: git diff vLAST -- docs/TASK_LEDGER.md)
-        none that change behavior -> stop; nothing to release
-   -> pick the part by the table (highest kind wins)
-   -> edit version.properties, write the new CHANGELOG.md section from those lines
-   -> ./gradlew :app:check
-        VersionTest fails (format, missing section, version not above the last section) -> fix
-   -> commit "Release X.Y.Z" (owner asks for the commit)
-   -> git tag -a vX.Y.Z (local; the owner approves any push or published release, rule 6)
+```mermaid
+flowchart TD
+  want[want a release] --> fmt["./gradlew :app:ktlintSourcesFormat :app:check"]
+  fmt -- fails --> fix1["fix first; no release"]
+  fmt -- passes --> list["list the finished items since the last release: ledger lines added since the last tag, git diff vLAST -- docs/TASK_LEDGER.md"]
+  list -- "none that change behavior" --> stop["stop; nothing to release"]
+  list -- "some" --> pick["pick the part by the table: highest kind wins"]
+  pick --> edit["edit version.properties, write the new CHANGELOG.md section from those lines"]
+  edit --> check["./gradlew :app:check"]
+  check -- "VersionTest fails: format, missing section, version not above the last section" --> fix2[fix]
+  check -- passes --> commit["commit 'Release X.Y.Z': owner asks for the commit"]
+  commit --> tag["git tag -a vX.Y.Z: local; the owner approves any push or published release, rule 6"]
 ```
 
 ## Data flow
 
-```text
- version.properties --read--> app/build.gradle.kts --> versionName (+ "-debug"), versionCode = M*10000 + m*100 + p
- version.properties + CHANGELOG.md --read--> VersionTest (pure rules in VersionRules)
-        --> fail with the reason, or pass
+```mermaid
+flowchart TD
+  props[version.properties] -- read --> gradle[app/build.gradle.kts]
+  gradle --> name["versionName, plus -debug in debug builds"]
+  gradle --> code["versionCode = M*10000 + m*100 + p"]
+  props -- read --> test["VersionTest: pure rules in VersionRules"]
+  log[CHANGELOG.md] -- read --> test
+  test --> result["fail with the reason, or pass"]
 ```
 
 Facts shown: none; this design changes build metadata, not screens.

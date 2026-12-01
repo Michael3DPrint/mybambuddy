@@ -77,32 +77,45 @@ Wireframe of the pause step:
 
 Flow:
 
-```text
- pick slot (tap, spool detail, NFC scan)
-   -> SlotAssignmentViewModel.requestLoad
-        invalid slot or blocked printer   -> message, stop
-        ok                                -> PendingInsert (spool, unit, slot, units)
-   (tag scan from the slot sheet: ScanFoundDialog first; Cancel -> nothing sent, Load -> on)
-   -> InsertDialog
-        Cancel                            -> nothing sent
-        Loaded -> SlotAssignmentViewModel.confirmInserted
-                    getTray (GET)          ok     -> slot data replaced
-                                           failed -> data on screen kept
-                    SlotLoadPolicy.preflight   blocker -> message, stop
-                    SlotLoadPolicy.assess      -> PendingAssignment
-                    any warning except "slot looks empty"?
-                        no  -> send (below)
-                        yes -> ConfirmLoadDialog: Cancel -> nothing sent, Load -> send
-   send = AmsRepository.loadSpool (one attempt, never retried), read-back as in design 09
+```mermaid
+flowchart TD
+  pick["pick slot: tap, spool detail, NFC scan"] --> req[SlotAssignmentViewModel.requestLoad]
+  tag["tag scan from the slot sheet"] --> found[ScanFoundDialog]
+  found -- Cancel --> none1[nothing sent]
+  found -- Load --> req
+  req -- "invalid slot or blocked printer" --> msg1["message, stop"]
+  req -- ok --> pending["PendingInsert: spool, unit, slot, units"]
+  pending --> insert[InsertDialog]
+  insert -- Cancel --> none2[nothing sent]
+  insert -- Loaded --> confirm[SlotAssignmentViewModel.confirmInserted]
+  confirm --> get["getTray: GET"]
+  get -- ok --> replaced[slot data replaced]
+  get -- failed --> kept[data on screen kept]
+  replaced --> pre[SlotLoadPolicy.preflight]
+  kept --> pre
+  pre -- blocker --> msg2["message, stop"]
+  pre --> assess["SlotLoadPolicy.assess gives PendingAssignment"]
+  assess --> warn{"any warning except slot looks empty?"}
+  warn -- no --> send["send = AmsRepository.loadSpool: one attempt, never retried, read-back as in design 09"]
+  warn -- yes --> dlg[ConfirmLoadDialog]
+  dlg -- Cancel --> none3[nothing sent]
+  dlg -- Load --> send
 ```
 
 Data flow:
 
-```text
- AmsScreen / FilamentScreen / PrinterFilamentSection
-   -> SlotAssignmentViewModel.requestLoad -> insertStep (StateFlow)
-   -> InsertDialog -> confirmInserted -> AmsRepository.getTray -> AmsApi.getPrinterAmsStatus (GET printers/{id}/status)
-   -> SlotAssignmentViewModel.confirmation (StateFlow) -> ConfirmLoadDialog -> confirmLoad -> AmsRepository.loadSpool
+```mermaid
+flowchart TD
+  screens["AmsScreen, FilamentScreen, PrinterFilamentSection"] --> req[SlotAssignmentViewModel.requestLoad]
+  req --> step["insertStep: StateFlow"]
+  step --> dialog[InsertDialog]
+  dialog --> confirm[confirmInserted]
+  confirm --> tray[AmsRepository.getTray]
+  tray --> api["AmsApi.getPrinterAmsStatus: GET printers/{id}/status"]
+  api --> confirmation["SlotAssignmentViewModel.confirmation: StateFlow"]
+  confirmation --> cl[ConfirmLoadDialog]
+  cl --> load[confirmLoad]
+  load --> loadspool[AmsRepository.loadSpool]
 ```
 
 Empty paths: an empty AMS list is handled before the slot is picked (design 33).

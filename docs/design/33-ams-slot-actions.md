@@ -36,23 +36,60 @@ AMS 1 · Slot 3          (swatch) PLA Basic · spool: ... · ~750 g left
 
 Flow:
 
-```text
- tap slot -> AmsViewModel.chooseSlot -> slot sheet
-   Load / Unload -> AmsFilamentViewModel.request (AmsTrayAddress, ToolAvailability) -> refusal message, or confirm dialog
-        -> confirm -> PrintControlRepository.executeCommand (gated, fresh status read) -> message -> changed -> refresh
-   Scan NFC -> SlotNfcScanViewModel.scan -> tag -> spool found -> ScanFoundDialog -> Load -> SlotAssignmentViewModel.requestLoad; no spool: message
-   tap spool -> SlotAssignmentViewModel.requestLoad -> checks -> InsertDialog -> Loaded (design 55) -> ConfirmLoadDialog only on a warning -> AmsRepository.loadSpool -> changed -> refresh
-   Update -> SlotWeightSyncViewModel.prepare (WeightSyncRule) -> refusal message, or confirm -> SpoolRepository.updateWeight -> changed -> refresh
-   Remove record -> SlotAssignmentViewModel.unload -> AmsRepository.unloadSpool
+Tapping a slot opens the sheet, and Load and Unload go through a refusal check, a confirmation and a gated command:
+
+```mermaid
+flowchart TD
+  tap["tap slot"] --> choose["AmsViewModel.chooseSlot"]
+  choose --> sheet["slot sheet"]
+  sheet -- "Load or Unload" --> request["AmsFilamentViewModel.request<br/>AmsTrayAddress, ToolAvailability"]
+  request -- refused --> refusal["refusal message"]
+  request -- allowed --> confirm["confirm dialog"]
+  confirm -- confirm --> exec["PrintControlRepository.executeCommand<br/>gated, fresh status read"]
+  exec --> msg["message"]
+  msg --> changed["changed"]
+  changed --> refresh["AmsViewModel.refresh"]
+  sheet -- Update --> prepare["SlotWeightSyncViewModel.prepare<br/>WeightSyncRule"]
+  prepare -- refused --> refusal2["refusal message"]
+  prepare -- allowed --> confirm2["confirm dialog"]
+  confirm2 -- confirm --> weight["SpoolRepository.updateWeight"]
+  weight --> changed
+  sheet -- "Remove record" --> unload["SlotAssignmentViewModel.unload"]
+  unload --> unloadSpool["AmsRepository.unloadSpool"]
+```
+
+Scan NFC and a picked spool both reach the load through `SlotAssignmentViewModel.requestLoad`:
+
+```mermaid
+flowchart TD
+  sheet["slot sheet"] -- "Scan NFC" --> scan["SlotNfcScanViewModel.scan"]
+  scan --> tag["tag"]
+  tag -- spool found --> found["ScanFoundDialog"]
+  tag -- no spool --> nomsg["message"]
+  found -- Load --> request["SlotAssignmentViewModel.requestLoad"]
+  sheet -- "tap spool" --> request
+  request --> checks["checks"]
+  checks --> insert["InsertDialog"]
+  insert --> loaded["Loaded (design 55)"]
+  loaded -- warning only --> confirm["ConfirmLoadDialog"]
+  loaded --> load["AmsRepository.loadSpool"]
+  confirm --> load
+  load --> changed["changed"]
+  changed --> refresh["AmsViewModel.refresh"]
 ```
 
 Data flow:
 
-```text
- AmsRepositoryImpl.getAms (printers, AMS status, loaded spools) + SpoolRepository.getSpools -> AmsViewModel (units, spoolsById)
- AmsFilamentViewModel -> PrintControlRepositoryImpl.amsLoad / amsUnload -> PrinterControlApi POST printers/{id}/ams/load | unload ?tray_id=
- SlotWeightSyncViewModel -> SpoolRepositoryImpl.updateWeight -> InventoryApi PATCH spoolman/inventory/spools/{id}/weight
- each view model's changed event -> AmsViewModel.refresh
+```mermaid
+flowchart LR
+  ams["AmsRepositoryImpl.getAms<br/>printers, AMS status, loaded spools"] --> vm["AmsViewModel<br/>units, spoolsById"]
+  spools["SpoolRepository.getSpools"] --> vm
+  feed["AmsFilamentViewModel"] --> control["PrintControlRepositoryImpl.amsLoad / amsUnload"]
+  control --> api["PrinterControlApi<br/>POST printers/{id}/ams/load or unload ?tray_id="]
+  sync["SlotWeightSyncViewModel"] --> update["SpoolRepositoryImpl.updateWeight"]
+  update --> inv["InventoryApi<br/>PATCH spoolman/inventory/spools/{id}/weight"]
+  feed -- changed event --> refresh["AmsViewModel.refresh"]
+  sync -- changed event --> refresh
 ```
 
 ## Behavior

@@ -22,12 +22,26 @@ Spool list row          AMS slot tile        Spool detail > Usage
                         spoken text
 ```
 
-```text
-FilamentScreen -> FilamentViewModel.loadUsage -> SpoolRepository.getUsage (SpoolRepositoryImpl)
-  Spoolman mode:  SpoolUsageApi GET spoolman/inventory/spools/{id}/usage
-  built-in mode:  SpoolUsageApi GET inventory/spools/{id}/usage
-  SpoolUsageDto -> UsageEntry(date, printName, grams, status) -> UsageState -> SpoolDetailSheet
-Spool.isLow (list row, detail sheet), SlotTile (AmsSlotRow), AlertRules -> LowStockPolicy
+```mermaid
+flowchart TD
+  screen[FilamentScreen] --> vm[FilamentViewModel.loadUsage]
+  vm --> repo["SpoolRepository.getUsage (SpoolRepositoryImpl)"]
+  repo -- "Spoolman mode" --> sp["SpoolUsageApi GET spoolman/inventory/spools/{id}/usage"]
+  repo -- "built-in mode" --> bi["SpoolUsageApi GET inventory/spools/{id}/usage"]
+  sp --> dto[SpoolUsageDto]
+  bi --> dto
+  dto --> entry["UsageEntry(date, printName, grams, status)"]
+  entry --> st[UsageState]
+  st --> sheet[SpoolDetailSheet]
+```
+
+The low state comes from one policy.
+
+```mermaid
+flowchart LR
+  low["Spool.isLow (list row, detail sheet)"] --> policy[LowStockPolicy]
+  tile["SlotTile (AmsSlotRow)"] --> policy
+  rules[AlertRules] --> policy
 ```
 
 ## Behavior

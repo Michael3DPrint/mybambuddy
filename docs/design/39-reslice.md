@@ -18,27 +18,31 @@ No real slice has been run on the owner's slicer, so the real result, the progre
 
 ## Design
 
-```text
- Review (file not sliced) -> [Slice for X2D]
-   -> slice page opens (design 40): presets and project slots load
-        load fails (presets, no preset for the model, no filaments) -> only the reason, with Close
-        no process preset fits -> message on the page; Slice stays off
-   -> Slice -> POST once -> job id
-   -> poll every 2 s, up to 450 polls; three failed polls in a row stop with the error
-        failed -> Bambuddy's error_detail, back to the page
-        completed -> read plates of the result file -> review (the sliced file counts as created here)
-   Stop waiting -> polling stops; the server job continues
+The slice page loads, one slice request is posted, and the app polls the job:
+
+```mermaid
+flowchart TD
+  review["Review, file not sliced"] -- "Slice for X2D" --> page["slice page opens (design 40)<br/>presets and project slots load"]
+  page -- "load fails: presets, no preset for the model, no filaments" --> reason["only the reason, with Close"]
+  page -- no process preset fits --> off["message on the page; Slice stays off"]
+  page -- Slice --> post["POST once"] --> job["job id"]
+  job --> poll["poll every 2 s, up to 450 polls<br/>three failed polls in a row stop with the error"]
+  poll -- failed --> detail["Bambuddy's error_detail, back to the page"]
+  poll -- completed --> read["read plates of the result file"]
+  read --> rev2["review: the sliced file counts as created here"]
+  poll -- "Stop waiting" --> stop["polling stops; the server job continues"]
 ```
 
-```text
- PrintReviewStep / PrintFlowViewModel (QueueJobViewModel for a queue job) -> SliceFlow
-   SliceFlow -> PrintFileRepository (PrintFileRepositoryImpl) -> PrintFileApi
-        slicerPresets: SlicingApi GET slicer/presets -> SlicerPresetsDto -> SlicerPresets
-        projectSlots: GET library/files/{id}/filament-requirements -> ProjectSlot
-        startSlice: POST library/files/{id}/slice (SliceBody, export_3mf true) -> job id
-        sliceJob: GET slice-jobs/{id} -> SliceJobReader -> SliceJobState (Running, Done, Failed)
-        open: GET library/files/{id}/plates -> PrintFile -> onSliced -> review
-   SliceFlow <-> SliceMemoryStore (SliceMemoryFileStore, a JSON file in the cache directory)
+```mermaid
+flowchart TD
+  start["PrintReviewStep / PrintFlowViewModel<br/>QueueJobViewModel for a queue job"] --> flow["SliceFlow"]
+  flow --> repo["PrintFileRepository (PrintFileRepositoryImpl)"] --> api["PrintFileApi"]
+  api --> presets["slicerPresets: SlicingApi GET slicer/presets"] --> pdto["SlicerPresetsDto"] --> sp["SlicerPresets"]
+  api --> slots["projectSlots: GET library/files/{id}/filament-requirements"] --> slot["ProjectSlot"]
+  api --> ss["startSlice: POST library/files/{id}/slice<br/>SliceBody, export_3mf true"] --> jobid["job id"]
+  api --> sj["sliceJob: GET slice-jobs/{id}"] --> reader["SliceJobReader"] --> jstate["SliceJobState: Running, Done, Failed"]
+  api --> open["open: GET library/files/{id}/plates"] --> pf["PrintFile"] --> onsliced["onSliced"] --> rev["review"]
+  flow <--> memory["SliceMemoryStore<br/>SliceMemoryFileStore, a JSON file in the cache directory"]
 ```
 
 ## Behavior

@@ -20,23 +20,32 @@ The design is built; blocking rules for print state and RFID spools are in desig
 
 ## Design
 
-```text
-tap slot ► pick spool  |  spool detail ► "Load into AMS..." ► pick slot  |  NFC scan ► ScanFoundDialog ► Load
-                                  v
-         SlotAssignmentViewModel.requestLoad(spool, unit, trayId, units)
-            SlotLoadPolicy.validate ► invalid: message, stop
-            SlotLoadPolicy.preflight ► first blocker: message, stop
-            SlotLoadPolicy.assess ► PendingInsert
-                                  v
-              InsertDialog: the owner puts the spool in ── Cancel: nothing sent
-                                  v Loaded
-         confirmInserted ► one fresh slot read, then assess again
-            a warning other than "slot looks empty" ► ConfirmLoadDialog ── Cancel: nothing sent
-                                  v no such warning, or Load
-      AmsRepository.loadSpool (one attempt, never retried)
-      AmsRepositoryImpl: validate, fresh AmsApi status read, preflight, then assign
-      success: changed event ► AmsViewModel.refresh; slot is read back and the result shown
-      error: server message shown
+```mermaid
+flowchart TD
+  tap["tap slot, pick spool"] --> req
+  detail["spool detail: Load into AMS..., pick slot"] --> req
+  scan["NFC scan: ScanFoundDialog, Load"] --> req
+  req["SlotAssignmentViewModel.requestLoad(spool, unit, trayId, units)"] --> validate{"SlotLoadPolicy.validate"}
+  validate -- invalid --> stop1["message, stop"]
+  validate -- valid --> pre{"SlotLoadPolicy.preflight"}
+  pre -- "first blocker" --> stop2["message, stop"]
+  pre -- ok --> assess["SlotLoadPolicy.assess gives PendingInsert"]
+```
+
+After the checks the owner inserts the spool and the app sends one request.
+
+```mermaid
+flowchart TD
+  insert["InsertDialog: the owner puts the spool in"] -- Cancel --> c1["nothing sent"]
+  insert -- Loaded --> conf["confirmInserted: one fresh slot read, then assess again"]
+  conf --> warn{"a warning other than slot looks empty?"}
+  warn -- yes --> dlg[ConfirmLoadDialog]
+  dlg -- Cancel --> c2["nothing sent"]
+  dlg -- Load --> load
+  warn -- "no such warning" --> load["AmsRepository.loadSpool<br/>one attempt, never retried"]
+  load --> impl["AmsRepositoryImpl: validate, fresh AmsApi status read, preflight, then assign"]
+  impl -- success --> ok["changed event, AmsViewModel.refresh<br/>slot is read back and the result shown"]
+  impl -- error --> err["server message shown"]
 ```
 
 ```text

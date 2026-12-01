@@ -25,10 +25,16 @@ Collapsed                                   Expanded (tap)
                                             +--------------------------------------+
 ```
 
-```text
-PrinterStatusDto.hms_errors -> HmsErrorDto (HmsErrorDtoAdapter) -> mapToHmsStatus -> HmsStatus
-  -> HmsExplainer.explain -> HmsAdvice -> HmsAdviceCard (PrinterDetailScreen)
-Learn more: LocalUriHandler opens HmsAdvice.learnMoreUrl, which HmsExplainer.explain builds with wikiUrl.
+```mermaid
+flowchart TD
+  dto["PrinterStatusDto.hms_errors"] --> err["HmsErrorDto (HmsErrorDtoAdapter)"]
+  err --> map[mapToHmsStatus]
+  map --> status[HmsStatus]
+  status --> explain[HmsExplainer.explain]
+  explain --> advice[HmsAdvice]
+  advice --> card["HmsAdviceCard (PrinterDetailScreen)"]
+  explain -- "builds with wikiUrl" --> url[HmsAdvice.learnMoreUrl]
+  url -- "LocalUriHandler opens it" --> learn[Learn more]
 ```
 
 ## Behavior

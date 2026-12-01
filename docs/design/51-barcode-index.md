@@ -1,7 +1,7 @@
 # 51: Barcode product index and remembered barcodes
 
 A scanned product barcode is resolved on the phone first, from an index of the Open Filament Database that the app keeps current, and from barcodes the owner saved.
-Only a barcode that neither knows goes to the online lookup, and only with the owner's consent as today.
+Only a barcode that neither knows goes to the online lookup, and only with the owner's consent.
 The design is not built; the open item is OI-64.
 
 ## Decisions
@@ -48,7 +48,7 @@ The design is not built; the open item is OI-64.
 ```text
  Scan (design 50)                        Add spool form, filled from the barcode
  +--------------------------------+      +-----------------------------------------+
- | [camera view of the barcode]   |  ->  | Found in the barcode list               |
+ | [camera view of the barcode]   |  to  | Found in the barcode list               |
  +--------------------------------+      | Brand     Polymaker                     |
                                          | Material  PLA                           |
  Unknown barcode                         | Subtype   Pro                           |
@@ -59,36 +59,58 @@ The design is not built; the open item is OI-64.
  +--------------------------------+      +-----------------------------------------+
 ```
 
-```text
- scanned code
-   -> BarcodeParser.parse
-        JSON or plain text                       -> unchanged
-        8 to 14 digits -> normalize to 14 digits; a failed check digit asks the owner to scan again
-   -> remembered barcodes has it?                -> Draft (filled form)
-   -> index has it?
-        one product                              -> variant file (color, core weight) -> Draft ("found in the barcode list")
-        several different products               -> Search (words they share), owner picks
-   -> consent ASK     -> ask, then online lookup (existing)
-      consent ALWAYS  -> online lookup (existing)
-      consent NEVER   -> NotFound message
-   -> online miss or error                       -> NotFound message, form opens with the barcode attached
- Save after a scan that was not a Draft
-   -> createSpool(draft, barcode) -> on success remember(barcode, draft); a failed create remembers nothing
+The lookup order for a scanned code:
+
+```mermaid
+flowchart TD
+  scan[scanned code] --> parse["BarcodeParser.parse"]
+  parse -- "JSON or plain text" --> unchanged[unchanged]
+  parse -- "8 to 14 digits" --> norm["normalize to 14 digits; a failed check digit asks the owner to scan again"]
+  norm --> remembered{"remembered barcodes has it?"}
+  remembered -- yes --> draft1["Draft: filled form"]
+  remembered -- no --> index{"index has it?"}
+  index -- "one product" --> variant["variant file: color, core weight"]
+  variant --> draft2["Draft: found in the barcode list"]
+  index -- "several different products" --> search["Search: words they share, owner picks"]
+  index -- no --> consent{consent}
+  consent -- ASK --> ask["ask, then online lookup: existing"]
+  consent -- ALWAYS --> online["online lookup: existing"]
+  consent -- NEVER --> notfound1["NotFound message"]
+  ask --> miss{"online miss or error?"}
+  online --> miss
+  miss -- yes --> notfound2["NotFound message, form opens with the barcode attached"]
 ```
 
-```text
- FilamentScreen -> BarcodeIntakeViewModel.scan
-                     -> BarcodeIndexRefresher (background, at most daily)
-                          -> GET api/v1/index.json (version)
-                          -> GET api/v1/gtin-index.json (If-None-Match) -> validate -> app-private copy
-                     -> BarcodeScanner (design 50)
-                     -> BarcodeResolver -> remembered-barcode store (app-private)
-                                        -> barcode index (app-private copy, else assets; parsed once into memory)
-                                        -> variant file GET (color, core weight)
-                                        -> EanLookup (UpcItemDbLookup, existing)
-                     -> BarcodeOutcome -> FilamentViewModel.openAdd(draft, barcode) -> AddSpoolState
- AddSpoolSheet save -> FilamentViewModel.save -> SpoolRepository.createSpool(draft, barcode)
-                    -> success -> remembered-barcode store.remember(barcode, draft)
+Saving after a scan that was not a Draft:
+
+```mermaid
+flowchart TD
+  save["Save after a scan that was not a Draft"] --> create["createSpool: draft, barcode"]
+  create -- success --> remember["remember: barcode, draft"]
+  create -- failed --> nothing["a failed create remembers nothing"]
+```
+
+The data flow of a scan and of the save:
+
+```mermaid
+flowchart TD
+  screen[FilamentScreen] --> intake["BarcodeIntakeViewModel.scan"]
+  intake --> refresher["BarcodeIndexRefresher: background, at most daily"]
+  refresher --> version["GET api/v1/index.json: version"]
+  refresher --> download["GET api/v1/gtin-index.json with If-None-Match"]
+  download --> copy["validate, then app-private copy"]
+  intake --> scanner["BarcodeScanner: design 50"]
+  intake --> resolver[BarcodeResolver]
+  resolver --> remembered["remembered-barcode store: app-private"]
+  resolver --> index["barcode index: app-private copy, else assets; parsed once into memory"]
+  resolver --> variant["variant file GET: color, core weight"]
+  resolver --> lookup["EanLookup: UpcItemDbLookup, existing"]
+  intake --> outcome[BarcodeOutcome]
+  outcome --> open["FilamentViewModel.openAdd: draft, barcode"]
+  open --> state[AddSpoolState]
+  sheet[AddSpoolSheet] -- save --> save[FilamentViewModel.save]
+  save --> create["SpoolRepository.createSpool: draft, barcode"]
+  create -- success --> remember["remembered-barcode store: remember, barcode, draft"]
 ```
 
 ## Behavior

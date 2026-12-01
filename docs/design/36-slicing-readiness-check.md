@@ -18,14 +18,22 @@ The design is built; it only reads and never changes a setting or starts a slice
 
 ## Design
 
-```text
- Tools tab (ToolsPage) -> SlicingCheckViewModel.check()  (on open, on tab refresh, on Check again)
-   -> SlicingRepository.check() -> SlicingRepositoryImpl
-        -> SlicingApi.getSettings()  GET settings/        -> SlicerSettingsDto -> SlicerSettings
-        -> SlicingApi.getPresets()   GET slicer/presets   -> SlicerPresetsDto  -> PresetSummary
-        -> PrinterRepository.fetchPrinters()              -> PrinterRef (name, model)
-        -> SlicingRule.evaluate(SlicingInputs)            -> SlicingReadiness
-   -> SlicingState (Loading, Done, Error) -> SlicingSection inside DiagnosticsGroup
+```mermaid
+flowchart TD
+  tab["Tools tab: ToolsPage"] -- "on open, on tab refresh, on Check again" --> vm["SlicingCheckViewModel.check()"]
+  vm --> repo["SlicingRepository.check()"]
+  repo --> impl["SlicingRepositoryImpl"]
+  impl --> settings["SlicingApi.getSettings()<br/>GET settings/"]
+  settings --> sdto["SlicerSettingsDto"] --> sset["SlicerSettings"]
+  impl --> presets["SlicingApi.getPresets()<br/>GET slicer/presets"]
+  presets --> pdto["SlicerPresetsDto"] --> psum["PresetSummary"]
+  impl --> printers["PrinterRepository.fetchPrinters()"] --> pref["PrinterRef: name, model"]
+  sset --> rule["SlicingRule.evaluate(SlicingInputs)"]
+  psum --> rule
+  pref --> rule
+  rule --> ready["SlicingReadiness"]
+  ready --> state["SlicingState: Loading, Done, Error"]
+  state --> section["SlicingSection inside DiagnosticsGroup"]
 ```
 
 A failed request returns its error, and the section shows `ErrorNotice` with a retry.

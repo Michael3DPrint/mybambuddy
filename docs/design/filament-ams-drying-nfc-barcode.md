@@ -29,7 +29,7 @@ Filament tab:
 
 ```text
  Filament                                   (read tag)
- [ Spools ] [ AMS & Drying ]                 <- AppTabRow
+ [ Spools ] [ AMS & Drying ]                 (AppTabRow)
  Spools: one card per spool, remaining grams, where it is loaded (SpoolLocations)   [ + ] opens Add spool
  AMS & Drying: one card per AMS unit: humidity, temperature, slots, drying panel
 ```
@@ -39,29 +39,38 @@ The spool detail sheet shows the remaining grams, the usage list, Weigh (only wh
 
 Add by barcode (`BarcodeResolver`):
 
-```text
- Scan -> GmsBarcodeScanner -> text (cancel or scanner failure: back to the sheet)
-   -> BarcodeParser.parse
-      JSON with a material field   -> Draft: form filled, user reviews and saves
-      8 to 14 digits (EAN or UPC)  -> consent ASK:    ask the user, then look up the digits online
-                                       consent ALWAYS: look up online
-                                       consent NEVER:  "not known locally, search by name"
-                                       online hit -> catalog search box filled with the cleaned title; miss or error -> message
-      other text                   -> catalog search box filled (empty text -> message)
+```mermaid
+flowchart TD
+  scan[Scan] --> gms[GmsBarcodeScanner]
+  gms -- "cancel or scanner failure" --> back["back to the sheet"]
+  gms -- text --> parse[BarcodeParser.parse]
+  parse -- "JSON with a material field" --> draft["Draft: form filled, user reviews and saves"]
+  parse -- "8 to 14 digits: EAN or UPC" --> consent{consent}
+  consent -- ASK --> ask["ask the user, then look up the digits online"]
+  consent -- ALWAYS --> online["look up online"]
+  consent -- NEVER --> never["not known locally, search by name"]
+  ask --> hit{"online result"}
+  online --> hit
+  hit -- hit --> filled["catalog search box filled with the cleaned title"]
+  hit -- "miss or error" --> msg[message]
+  parse -- "other text" --> box["catalog search box filled; empty text gives a message"]
 ```
 
 Write and read an NFC tag (`NfcTagViewModel`):
 
-```text
- Spool detail -> Write NFC tag -> dialog, reader on
-   tag held -> OpenTag3d.encode -> writeMimeRecord (application/opentag3d)
-      TooSmall / ReadOnly / Failed -> message, no link made
-      Success -> SpoolRepository.linkTag(uid)
-                   ok    -> "Tag written and linked", spool list reloads
-                   error -> "Tag written, but linking failed: <server message>" (for example the tag belongs to another spool)
- Scan NFC tag -> read -> match the UID against the spool list
-      known spool   -> Open spool, or Load into AMS (see below)
-      unknown tag   -> shows the OpenTag3D data it carries, which can fill the add form (a tag without such data shows only its ID)
+```mermaid
+flowchart TD
+  detail["Spool detail: Write NFC tag"] --> dialog["dialog, reader on"]
+  dialog --> held["tag held"]
+  held --> encode["OpenTag3d.encode"]
+  encode --> write["writeMimeRecord: application/opentag3d"]
+  write -- "TooSmall, ReadOnly or Failed" --> msg1["message, no link made"]
+  write -- Success --> link["SpoolRepository.linkTag: uid"]
+  link -- ok --> done["Tag written and linked, spool list reloads"]
+  link -- error --> err["Tag written, but linking failed: the server message, for example the tag belongs to another spool"]
+  scan["Scan NFC tag"] --> read["read, match the UID against the spool list"]
+  read -- "known spool" --> known["Open spool, or Load into AMS: see below"]
+  read -- "unknown tag" --> unknown["shows the OpenTag3D data it carries, which can fill the add form; a tag without such data shows only its ID"]
 ```
 
 Load a scanned spool into a slot:
@@ -79,21 +88,53 @@ Presets in `DryingPresets`: PLA 55 °C, PETG 65, TPU 70, ABS/ASA 80 and PC 80 fo
 
 Data flow:
 
-```text
- FilamentScreen -> FilamentViewModel -> SpoolRepository (CachingSpoolRepository -> SpoolRepositoryImpl)
-                                         -> InventoryApi: GET/POST (spoolman/)inventory/spools, PATCH tag link and weight
-                                         -> InventoryModeProvider: GET spoolman/status (cached)
-                                         -> JsonCacheStore: saved spool list, served when the server is unreachable
-                -> CatalogRepository (CatalogRepositoryImpl) -> SpoolmanDbApi on Spoolman, address from InventoryModeProvider
- FilamentScreen -> BarcodeIntakeViewModel -> BarcodeScanner (GmsBarcodeScanner), BarcodeResolver -> EanLookup (UpcItemDbLookup, https to upcitemdb.com)
-                -> BarcodeOutcome -> FilamentViewModel.openAdd / onQueryChanged
- FilamentScreen -> NfcTagViewModel -> NfcGateway (AndroidNfcGateway) and SpoolRepository.linkTag
-                -> linked event -> FilamentViewModel.refresh
- FilamentScreen -> AmsViewModel -> AmsRepository (CachingAmsRepository -> AmsRepositoryImpl)
-                                    -> PrinterApi: printers; AmsApi: printer status, slot assignments; JsonCacheStore for the AMS list
- FilamentScreen -> SlotAssignmentViewModel / DryingViewModel -> AmsRepository.loadSpool / unloadSpool / startDrying / stopDrying
-                                    -> AmsApi: POST/DELETE slot assignments, POST printers/{id}/drying/start and stop
-                -> changed event -> AmsViewModel.refresh
+Spools and the catalog:
+
+```mermaid
+flowchart TD
+  screen[FilamentScreen] --> vm[FilamentViewModel]
+  vm --> repo[SpoolRepository]
+  repo --> caching[CachingSpoolRepository]
+  caching --> impl[SpoolRepositoryImpl]
+  repo --> inv["InventoryApi: GET/POST (spoolman/)inventory/spools, PATCH tag link and weight"]
+  repo --> mode["InventoryModeProvider: GET spoolman/status, cached"]
+  repo --> cache["JsonCacheStore: saved spool list, served when the server is unreachable"]
+  screen --> catalog[CatalogRepository]
+  catalog --> catimpl[CatalogRepositoryImpl]
+  catimpl --> db["SpoolmanDbApi on Spoolman, address from InventoryModeProvider"]
+```
+
+Barcode and NFC:
+
+```mermaid
+flowchart TD
+  screen[FilamentScreen] --> intake[BarcodeIntakeViewModel]
+  intake --> scanner["BarcodeScanner: GmsBarcodeScanner"]
+  intake --> resolver[BarcodeResolver]
+  resolver --> lookup["EanLookup: UpcItemDbLookup, https to upcitemdb.com"]
+  intake --> outcome[BarcodeOutcome]
+  outcome --> add["FilamentViewModel.openAdd and onQueryChanged"]
+  screen --> nfc[NfcTagViewModel]
+  nfc --> gateway["NfcGateway: AndroidNfcGateway"]
+  nfc --> link["SpoolRepository.linkTag"]
+  nfc --> linked["linked event"]
+  linked --> refresh[FilamentViewModel.refresh]
+```
+
+AMS and drying:
+
+```mermaid
+flowchart TD
+  screen[FilamentScreen] --> ams[AmsViewModel]
+  ams --> repo[AmsRepository]
+  repo --> caching[CachingAmsRepository]
+  caching --> impl[AmsRepositoryImpl]
+  repo --> apis["PrinterApi: printers; AmsApi: printer status, slot assignments; JsonCacheStore for the AMS list"]
+  screen --> vms["SlotAssignmentViewModel and DryingViewModel"]
+  vms --> actions["AmsRepository.loadSpool, unloadSpool, startDrying, stopDrying"]
+  actions --> post["AmsApi: POST/DELETE slot assignments, POST printers/{id}/drying/start and stop"]
+  vms --> changed["changed event"]
+  changed --> refresh[AmsViewModel.refresh]
 ```
 
 ## Behavior

@@ -22,15 +22,21 @@ The design is built.
 
 Facts shown: none; the mocks are illustrations with placeholder values and no screen reads from them.
 
-```text
- README.md  ----  three mocks in a row  ---->  docs/SCREENS.md  (all five, one sentence each)
-                                                    |
-                                                    +--> designs 32, 33, 55 and the Filament design (one mock each)
+Where the mocks are used:
 
- DocumentLinksTest
-   -> every .md file: relative links and image paths -> a file must exist
-   -> every image: alt text, at most 40 KB, svg or png
-   -> docs/images: each file used by at least one document
+```mermaid
+flowchart LR
+  readme["README.md: three mocks in a row"] --> screens["docs/SCREENS.md: all five, one sentence each"]
+  screens --> designs["designs 32, 33, 55 and the Filament design: one mock each"]
+```
+
+What the check reads:
+
+```mermaid
+flowchart TD
+  test[DocumentLinksTest] --> links["every .md file: relative links and image paths, a file must exist"]
+  test --> images["every image: alt text, at most 40 KB, svg or png"]
+  test --> used["docs/images: each file used by at least one document"]
 ```
 
 ## Behavior

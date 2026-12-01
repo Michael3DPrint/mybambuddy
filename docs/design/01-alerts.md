@@ -31,21 +31,35 @@ Settings > Alerts
 +-------------------------------+
 ```
 
-```text
-WorkManager tick (15 min, network) -> AlertWorker -> AlertRunner.run
-  alerts off? -> stop
-  fetch printers, spools, maintenance overview (live repositories)
-  all three failed? -> stop
-  AlertRules.evaluate(previous memory, Observation, AlertSettings) -> alerts + new memory
-  merge memory of failed sources, save with AlertMemoryFileStore
-  post at most 5 with AndroidAlertNotifier, one summary for the rest
+```mermaid
+flowchart TD
+  tick["WorkManager tick (15 min, network)"] --> worker[AlertWorker]
+  worker --> runner["AlertRunner.run"]
+  runner --> off{"alerts off?"}
+  off -- yes --> stop1[stop]
+  off -- no --> fetch["fetch printers, spools, maintenance overview (live repositories)"]
+  fetch --> failed{"all three failed?"}
+  failed -- yes --> stop2[stop]
+  failed -- no --> eval["AlertRules.evaluate(previous memory, Observation, AlertSettings)<br/>gives alerts and new memory"]
+  eval --> merge["merge memory of failed sources<br/>save with AlertMemoryFileStore"]
+  merge --> post["post at most 5 with AndroidAlertNotifier<br/>one summary for the rest"]
 ```
 
-```text
-Alerts screen -> AlertSettingsViewModel -> AlertSettingsStore (AppContainer)
-                   -> AlertPrefs.save + AlertScheduler.apply (enqueue or cancel work)
-Notification tap -> PendingIntent (immutable, numeric printer or spool id)
-                   -> MainActivity -> DeepLinks.parse -> DeepLink.Printer or DeepLink.Spool
+```mermaid
+flowchart TD
+  screen["Alerts screen"] --> vm[AlertSettingsViewModel]
+  vm --> store["AlertSettingsStore (AppContainer)"]
+  store --> save["AlertPrefs.save + AlertScheduler.apply (enqueue or cancel work)"]
+```
+
+A tap on a notification opens the printer or the spool.
+
+```mermaid
+flowchart TD
+  tap[Notification tap] --> intent["PendingIntent (immutable, numeric printer or spool id)"]
+  intent --> main[MainActivity]
+  main --> parse[DeepLinks.parse]
+  parse --> link["DeepLink.Printer or DeepLink.Spool"]
 ```
 
 ## Behavior

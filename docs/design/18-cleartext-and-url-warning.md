@@ -13,11 +13,12 @@ The warning is built; blocking plain http to a public host is not built (see OI-
 
 ## Design
 
-```text
-address typed (Setup, Settings)
-  -> SetupViewModel / SettingsViewModel
-  -> ServerUrlPolicy.warning(url) -> text or null
-  -> urlWarning in the UI state -> supporting text under the field (error color)
+```mermaid
+flowchart TD
+  typed["address typed (Setup, Settings)"] --> vm["SetupViewModel / SettingsViewModel"]
+  vm --> policy["ServerUrlPolicy.warning(url): text or null"]
+  policy --> state[urlWarning in the UI state]
+  state --> field["supporting text under the field (error color)"]
 ```
 
 `ServerUrlPolicy.warning` returns null for https, private hosts and blank input.

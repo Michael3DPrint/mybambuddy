@@ -37,29 +37,52 @@ The design is built.
 - Offline or server unreachable: the old rows stay and the footer reads "saved 13:40".
 - No data yet: the footer reads "Open My Bambuddy to set up".
 
-```text
- widget added   -> PrinterWidgetProvider.onEnabled -> WidgetScheduler.start
-                   (periodic WidgetUpdateWorker every 15 min, network required, plus one run now)
- last one removed -> onDisabled -> WidgetScheduler.stop
- refresh button -> ACTION_REFRESH -> WidgetScheduler.refreshNow -> WidgetUpdateWorker
- WidgetUpdateWorker -> WidgetRefresher.refresh()
-     -> PrinterRepository.fetchPrinters()
-          success -> WidgetSnapshotMapper.from -> WidgetSnapshotStore.save -> WidgetRenderer.render
-          error   -> WidgetSnapshotStore.load().copy(stale = true) -> save -> render
-                     (nothing saved: render(null), the empty message)
- onUpdate (resize, restart, theme, new widget) -> WidgetSnapshotStore.load -> render, no request
+```mermaid
+flowchart TD
+  added[widget added] --> enabled[PrinterWidgetProvider.onEnabled]
+  enabled --> start[WidgetScheduler.start]
+  start -- "periodic every 15 min, network required, plus one run now" --> worker[WidgetUpdateWorker]
+  removed[last one removed] --> disabled[onDisabled]
+  disabled --> stop[WidgetScheduler.stop]
+  button[refresh button] --> action[ACTION_REFRESH]
+  action --> now[WidgetScheduler.refreshNow]
+  now --> worker
+  update["onUpdate (resize, restart, theme, new widget)"] --> load["WidgetSnapshotStore.load, render, no request"]
 ```
 
-```text
- app polling and pull-to-refresh
-   -> WidgetFeedingPrinterRepository (wraps the live printer repository, below the cache layer)
-        success -> WidgetSnapshotMapper -> save + render   (skipped when the rows equal the saved fresh
-                                                             ones and are under a minute old)
-        error   -> nothing
+The worker reads the printers and draws the result.
 
- Bambuddy GET printers -> Printer list -> WidgetSnapshotMapper -> WidgetSnapshot (rows, takenAtMs, stale)
-   -> WidgetSnapshotFileStore over JsonCacheStore "widget" (app-private cache file)
-   -> AndroidWidgetRenderer -> RemoteViews on every instance
+```mermaid
+flowchart TD
+  worker[WidgetUpdateWorker] --> refresher["WidgetRefresher.refresh()"]
+  refresher --> fetch["PrinterRepository.fetchPrinters()"]
+  fetch -- success --> mapper[WidgetSnapshotMapper.from]
+  mapper --> save[WidgetSnapshotStore.save]
+  save --> render[WidgetRenderer.render]
+  fetch -- error --> stale["WidgetSnapshotStore.load().copy(stale = true), save, render"]
+  stale -- nothing saved --> empty["render(null), the empty message"]
+```
+
+The app's own printer reads feed the snapshot through a wrapper below the cache layer.
+
+```mermaid
+flowchart TD
+  poll[app polling and pull-to-refresh] --> feed["WidgetFeedingPrinterRepository (wraps the live printer repository, below the cache layer)"]
+  feed -- success --> mapper[WidgetSnapshotMapper]
+  mapper --> saverender["save + render (skipped when the rows equal the saved fresh ones and are under a minute old)"]
+  feed -- error --> nothing[nothing]
+```
+
+The snapshot goes from the server to the widget instances.
+
+```mermaid
+flowchart TD
+  get["Bambuddy GET printers"] --> list[Printer list]
+  list --> mapper[WidgetSnapshotMapper]
+  mapper --> snap["WidgetSnapshot (rows, takenAtMs, stale)"]
+  snap --> store["WidgetSnapshotFileStore over JsonCacheStore widget (app-private cache file)"]
+  store --> renderer[AndroidWidgetRenderer]
+  renderer --> views[RemoteViews on every instance]
 ```
 
 ## Behavior

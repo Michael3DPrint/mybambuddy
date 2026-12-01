@@ -16,15 +16,16 @@ The design is built; how it looks on a device is not checked by the build.
 
 ## Design
 
-```text
-SettingsRepository.themeMode, dynamicColor
-        v
-MainActivity ──► MyBambuddyTheme(themeMode, dynamicColor)
-                    ├─ SYSTEM ► isSystemInDarkTheme(); LIGHT/DARK ► forced
-                    ├─ dynamicColor and Android 12+ ► dynamic scheme, else brand light/dark scheme
-                    └─ LocalStatusColors provides StatusColors.Light or StatusColors.Dark
-        v
-screens read MaterialTheme.colorScheme and MaterialTheme.statusColors
+```mermaid
+flowchart TD
+  repo["SettingsRepository.themeMode, dynamicColor"] --> main[MainActivity]
+  main --> theme["MyBambuddyTheme(themeMode, dynamicColor)"]
+  theme --> dark["SYSTEM: isSystemInDarkTheme()<br/>LIGHT or DARK: forced"]
+  theme --> dyn["dynamicColor and Android 12+: dynamic scheme<br/>else brand light or dark scheme"]
+  theme --> status["LocalStatusColors provides StatusColors.Light or StatusColors.Dark"]
+  dark --> screens["screens read MaterialTheme.colorScheme and MaterialTheme.statusColors"]
+  dyn --> screens
+  status --> screens
 ```
 
 ## Tests

@@ -24,18 +24,30 @@ The design is built; design 16 holds the wider caching policy.
 Without a saved copy: "Can't reach the server and there is no saved data. Controls are disabled."
 ```
 
-```text
-CachedSource.serve(result)
-  Success -> save (throttled by minWriteGapMs) -> markOnline -> result
-  Error, not unreachable -> error unchanged
-  Error, unreachable, saved copy younger than max age -> markOffline(savedAt) -> Success(copy)
-  Error, unreachable, no usable copy -> markUnreachable -> error unchanged
+```mermaid
+flowchart TD
+  serve["CachedSource.serve(result)"] --> kind{result}
+  kind -- Success --> ok["save (throttled by minWriteGapMs)<br/>markOnline<br/>result"]
+  kind -- "Error, not unreachable" --> same["error unchanged"]
+  kind -- "Error, unreachable" --> copy{"saved copy younger than max age?"}
+  copy -- yes --> off["markOffline(savedAt)<br/>Success(copy)"]
+  copy -- "no usable copy" --> unr["markUnreachable<br/>error unchanged"]
 ```
 
-```text
-CachingXRepository -> CachedSource -> JsonCacheStore<XCache> (filesDir/cache/<name>.json)
-ConnectivityStatus.state -> OfflineBanner (MainActivity); QueueViewModel, MaintenanceViewModel,
-SpoolWeighViewModel and PrinterDetailViewModel read it to refuse actions
+```mermaid
+flowchart LR
+  caching["Caching repository<br/>for example CachingQueueRepository"] --> source[CachedSource]
+  source --> store["JsonCacheStore<br/>filesDir/cache/name.json"]
+```
+
+The state reaches the banner and the ViewModels that refuse actions.
+
+```mermaid
+flowchart LR
+  state["ConnectivityStatus.state"] --> main[MainActivity]
+  main --> shell[AppShell]
+  shell --> banner[OfflineBanner]
+  state --> vms["QueueViewModel, MaintenanceViewModel,<br/>SpoolWeighViewModel and PrinterDetailViewModel<br/>read it to refuse actions"]
 ```
 
 ## Behavior

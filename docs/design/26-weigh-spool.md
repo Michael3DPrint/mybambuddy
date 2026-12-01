@@ -28,17 +28,29 @@ The design is built; it changes the inventory record and sends nothing to the pr
                                         |                    [Cancel] [Update]   |
 ```
 
-```text
- FilamentScreen -> SpoolWeighViewModel.checkAvailable -> SpoolRepository.canWeigh (Spoolman active?) -> show or hide button
- dialog text -> SpoolWeighRules.parse(text, label weight)
-      invalid -> error, Update off ; valid with warning -> warning text, Update on
- Update -> SpoolWeighViewModel.weigh(spool, grams)
-      offline -> message, nothing sent
-      -> SpoolRepository.updateWeight (CachingSpoolRepository passes it through to SpoolRepositoryImpl)
-         built-in mode -> ApiResult.Error (UNSUPPORTED), nothing sent
-         -> InventoryApi.setSpoolmanWeight: PATCH spoolman/inventory/spools/{id}/weight, body SpoolWeightRequest {"weight_grams": 812.0}
-      success -> message + updated event -> FilamentScreen calls FilamentViewModel.refresh (list reloads)
-      error   -> the server's reason in a message
+The button and the dialog check the input before anything is sent.
+
+```mermaid
+flowchart TD
+  screen[FilamentScreen] --> avail[SpoolWeighViewModel.checkAvailable]
+  avail --> can["SpoolRepository.canWeigh (Spoolman active?)"]
+  can --> btn[show or hide button]
+  text[dialog text] --> parse["SpoolWeighRules.parse(text, label weight)"]
+  parse -- invalid --> err[error, Update off]
+  parse -- valid with warning --> warn[warning text, Update on]
+```
+
+Update sends one request, and the outcome returns to the screen.
+
+```mermaid
+flowchart TD
+  update[Update] --> weigh["SpoolWeighViewModel.weigh(spool, grams)"]
+  weigh -- offline --> off[message, nothing sent]
+  weigh --> repo["SpoolRepository.updateWeight (CachingSpoolRepository passes it through to SpoolRepositoryImpl)"]
+  repo -- built-in mode --> unsup["ApiResult.Error (UNSUPPORTED), nothing sent"]
+  repo --> api["InventoryApi.setSpoolmanWeight: PATCH spoolman/inventory/spools/{id}/weight<br/>body SpoolWeightRequest with weight_grams 812.0"]
+  api -- success --> ok["message + updated event, FilamentScreen calls FilamentViewModel.refresh (list reloads)"]
+  api -- error --> fail[the server's reason in a message]
 ```
 
 The server's reply body is not read.

@@ -14,11 +14,15 @@ The design is built.
   theme chip and switch apply at once
 ```
 
-```text
- theme chip -> SettingsViewModel.onThemeModeChanged(mode)
-     -> uiState.themeMode updated, and SettingsRepository.saveThemeMode(mode) in the same step
- wallpaper switch -> SettingsViewModel.onDynamicColorChanged(enabled) -> SettingsRepository.saveDynamicColor
- SettingsRepository (DataStore) -> themeMode and dynamicColor flows -> MainActivity -> MyBambuddyTheme recolors
+```mermaid
+flowchart TD
+  chip[theme chip] --> mode["SettingsViewModel.onThemeModeChanged(mode)"]
+  mode --> ui["uiState.themeMode updated, and SettingsRepository.saveThemeMode(mode) in the same step"]
+  switch[wallpaper switch] --> dyn["SettingsViewModel.onDynamicColorChanged(enabled)"]
+  dyn --> save[SettingsRepository.saveDynamicColor]
+  repo["SettingsRepository (DataStore)"] --> flows[themeMode and dynamicColor flows]
+  flows --> main[MainActivity]
+  main --> theme[MyBambuddyTheme recolors]
 ```
 
 ## Behavior

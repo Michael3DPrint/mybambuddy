@@ -30,15 +30,19 @@ The design is built.
  error: one line + Retry.   zero prints: "No prints in this period."
 ```
 
-```text
- StatsCard expands / period chip / Retry -> StatsViewModel.refresh or select(period)
-   -> StatsRepository.getStats(period)  (StatsRepositoryImpl)
-        StatsPeriod.range(today) -> DateRange
-        -> StatsApi.getStats: GET archives/stats?date_from&date_to&tz -> ArchiveStatsDto
-        -> toDomain -> PrintStats
-   -> StatsState (Loading, Success, Error) -> StatsCard
- A newer request cancels the older one, so a slow reply cannot overwrite a newer period.
+```mermaid
+flowchart TD
+  card["StatsCard expands / period chip / Retry"] --> vm["StatsViewModel.refresh or select(period)"]
+  vm --> repo["StatsRepository.getStats(period) (StatsRepositoryImpl)"]
+  repo --> range["StatsPeriod.range(today): DateRange"]
+  range --> api["StatsApi.getStats: GET archives/stats?date_from&date_to&tz"]
+  api --> dto[ArchiveStatsDto]
+  dto --> domain["toDomain: PrintStats"]
+  domain --> state["StatsState (Loading, Success, Error)"]
+  state --> out[StatsCard]
 ```
+
+A newer request cancels the older one, so a slow reply cannot overwrite a newer period.
 
 ## Behavior
 

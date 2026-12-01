@@ -28,21 +28,28 @@ The design is built; no scaled slice has been printed on a real printer.
  reason Slice is off / summary line / [ Slice ] or [ Stop waiting ]
 ```
 
-```text
- Slice
-   scale = 100: startSlice(source file) -> poll -> review
-   scale <> 100: "Making a copy of the file at N %"
-        PrintFileRepository.scaledCopy: GET library/files/{id}/download (streamed to a work file)
-          -> ThreeMfScaler.scale -> POST library/files/ (upload of "<name>-scaled-N.3mf") -> new library id
-        copy refused or upload fails -> reason shown, nothing sliced
-        -> startSlice(copy) -> poll -> the copy is deleted when the slice is done, refused or failed
+A scale of 100 slices the source file, and any other scale slices an uploaded copy:
+
+```mermaid
+flowchart TD
+  slice["Slice"] -- "scale = 100" --> direct["startSlice(source file)"] --> poll["poll"] --> review["review"]
+  slice -- "scale other than 100" --> copy["Making a copy of the file at N %"]
+  copy --> dl["PrintFileRepository.scaledCopy<br/>GET library/files/{id}/download, streamed to a work file"]
+  dl --> scaler["ThreeMfScaler.scale"]
+  scaler --> up["POST library/files/<br/>upload of name-scaled-N.3mf"]
+  up --> newid["new library id"]
+  dl -- copy refused --> reason["reason shown, nothing sliced"]
+  up -- upload fails --> reason
+  newid --> scopy["startSlice(copy)"] --> poll2["poll"] --> review2["review"]
+  poll2 --> del["the copy is deleted when the slice is done, refused or failed"]
 ```
 
-```text
- SlicePageContent -> SliceFlow.choose / start -> SliceState.request -> SliceRequestBuilder -> SliceRequest
-   -> PrintFileRepositoryImpl.startSlice -> SliceBody -> POST library/files/{id}/slice
- SliceFlow -> SliceMemoryStore: bed, process per model, filament per type and the three switches are saved once Bambuddy accepts a slice
- The scale is not remembered.
+```mermaid
+flowchart TD
+  content["SlicePageContent"] --> choose["SliceFlow.choose / start"] --> req["SliceState.request"]
+  req --> builder["SliceRequestBuilder"] --> sreq["SliceRequest"]
+  sreq --> impl["PrintFileRepositoryImpl.startSlice"] --> body["SliceBody"] --> post["POST library/files/{id}/slice"]
+  flow["SliceFlow"] --> store["SliceMemoryStore<br/>bed, process per model, filament per type and the three switches are saved once Bambuddy accepts a slice"]
 ```
 
 ## Behavior

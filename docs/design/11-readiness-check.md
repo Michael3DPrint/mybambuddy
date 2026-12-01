@@ -19,15 +19,33 @@ The design is built; it reads only (GET) and never sends a command.
 
 ## Design
 
-```text
- GET printers/{id}/status -> PrinterStatusDto -> toCapabilities() -> PrinterCapabilities
-   -> ReadinessEvaluator.evaluate(id, name, caps) -> PrinterReadiness(mode, tools)
-   -> DeveloperModeGuard -> ReadinessCheck.check(id) -> refusal text or send
-   -> QueueViewModel.refreshStartBlocked -> ReadinessCheck.checkAll() -> START_QUEUED_PRINT per printer
+```mermaid
+flowchart TD
+  get["GET printers/{id}/status"] --> dto[PrinterStatusDto]
+  dto --> cap["toCapabilities()"]
+  cap --> caps[PrinterCapabilities]
+  caps --> eval["ReadinessEvaluator.evaluate(id, name, caps)"]
+  eval --> ready["PrinterReadiness(mode, tools)"]
+  ready --> guard[DeveloperModeGuard]
+  guard --> check["ReadinessCheck.check(id)"]
+  check --> refusal["refusal text or send"]
+  refusal --> qvm[QueueViewModel.refreshStartBlocked]
+  qvm --> all["ReadinessCheck.checkAll()"]
+  all --> start["START_QUEUED_PRINT per printer"]
+```
 
- GET printers/{id}/status (polled) -> PrinterMapper.kt -> Printer.capabilities
-   -> ReadinessEvaluator.evaluate -> PrintersUiState.readiness -> PrinterCard RemoteControlLine
-   -> ReadinessEvaluator.evaluate in PrinterDetailPane -> DiagnosticsGroup -> RemoteControlSection (Tools tab)
+The printer list and the Tools tab show the same result.
+
+```mermaid
+flowchart TD
+  poll["GET printers/{id}/status (polled)"] --> pm["PrinterMapper.kt"]
+  pm --> pc["Printer.capabilities"]
+  pc --> ev1[ReadinessEvaluator.evaluate]
+  ev1 --> ui[PrintersUiState.readiness]
+  ui --> line["PrinterCard RemoteControlLine"]
+  line --> ev2["ReadinessEvaluator.evaluate in PrinterDetailPane"]
+  ev2 --> dg[DiagnosticsGroup]
+  dg --> sec["RemoteControlSection (Tools tab)"]
 ```
 
 `DeveloperModeGuard` is injected as `PrinterToolGate` into the print-control, AMS, print-file and queue repositories.

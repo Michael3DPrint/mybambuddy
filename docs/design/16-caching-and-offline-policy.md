@@ -20,24 +20,45 @@ The design is built.
 
 ## Design
 
-```text
- screen --> ViewModel --> domain/repo interface --> Caching*Repository --+--> live *RepositoryImpl --> Retrofit API --> server
-                                                                        '--> JsonCacheStore (filesDir/cache/<name>.json)
- Caching*Repository --> CachedSource --> ConnectivityStatus --> OfflineBanner, ViewModel control checks
- Printers only: Caching*Repository --> WidgetFeedingPrinterRepository --> live repository (also feeds the widget snapshot store)
- Background alerts: AlertRunner --> live repositories directly (no cache, no ConnectivityStatus)
+Each read repository follows this path; the spool repository stands for all of them.
+
+```mermaid
+flowchart LR
+  screen[screen] --> vm[ViewModel]
+  vm --> iface["domain repository interface: SpoolRepository"]
+  iface --> cache[CachingSpoolRepository]
+  cache --> live[SpoolRepositoryImpl]
+  live --> api[Retrofit API]
+  api --> server[server]
+  cache --> store["JsonCacheStore (filesDir/cache/name.json)"]
+```
+
+The decorators report the connection state, the printers decorator also feeds the widget, and the background alerts skip the cache.
+
+```mermaid
+flowchart LR
+  cache[CachingSpoolRepository] --> source[CachedSource]
+  source --> status[ConnectivityStatus]
+  status --> banner[OfflineBanner]
+  status --> checks[ViewModel control checks]
+  printers["Printers only: CachingPrinterRepository"] --> widget[WidgetFeedingPrinterRepository]
+  widget --> livep["live repository (also feeds the widget snapshot store)"]
+  alerts[AlertRunner] -- "directly, no cache, no ConnectivityStatus" --> liver[live repositories]
 ```
 
 `JsonCacheStore` writes `{version, savedAt, data}` to a temp file and renames it, ignores files over 1 MB, other versions or unreadable content, and treats all of these as no cache.
 `ConnectivityStatus` holds one `OfflineState`; the banner and the control-disabling checks in the detail, queue, maintenance and spool-weighing ViewModels read it.
 
-```text
- live result
-   Success -> save (throttled), markOnline, return it
-   Error, not unreachable -> return the error
-   Error, unreachable
-     saved copy within max age -> markOffline(savedAt), return Success(copy)
-     no usable copy            -> markUnreachable, return the error
+```mermaid
+flowchart TD
+  live[live result] --> ok[Success]
+  live --> err1[Error, not unreachable]
+  live --> err2[Error, unreachable]
+  ok --> okact["save (throttled), markOnline, return it"]
+  err1 --> e1act[return the error]
+  err2 --> copy{saved copy within max age?}
+  copy -- yes --> yes["markOffline(savedAt), return Success(copy)"]
+  copy -- no --> no["no usable copy: markUnreachable, return the error"]
 ```
 
 `DefaultConnectivityStatus(failuresBeforeOffline = 2)` shows offline only after two failures in a row; any success resets the count.

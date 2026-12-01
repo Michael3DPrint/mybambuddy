@@ -27,13 +27,27 @@ Printer page > Maintenance                    Printer card
 Empty: "No maintenance found" / "Nothing tracked yet"
 ```
 
-```text
-MaintenanceScreen -> MaintenanceViewModel -> MaintenanceRepository
-  (CachingMaintenanceRepository -> MaintenanceRepositoryImpl) -> MaintenanceApi
-  overview   GET maintenance/overview           PrinterMaintenanceDto -> PrinterMaintenance
-  mark done  POST maintenance/items/{id}/perform  (confirmation dialog first, never cached)
-PrintersViewModel -> MaintenanceRepository.getOverview -> MaintenanceBadge.label -> PrinterCard
-AlertRunner -> getOverview -> DueState.DUE items -> AlertRules (design 01)
+```mermaid
+flowchart TD
+  screen[MaintenanceScreen] --> vm[MaintenanceViewModel]
+  vm --> repo[MaintenanceRepository]
+  repo --> caching[CachingMaintenanceRepository]
+  caching --> impl[MaintenanceRepositoryImpl]
+  impl --> api[MaintenanceApi]
+  api --> overview["overview: GET maintenance/overview<br/>PrinterMaintenanceDto becomes PrinterMaintenance"]
+  api --> done["mark done: POST maintenance/items/{id}/perform<br/>confirmation dialog first, never cached"]
+```
+
+The printer card badge and the alerts read the same overview.
+
+```mermaid
+flowchart LR
+  pvm[PrintersViewModel] --> ov1["MaintenanceRepository.getOverview"]
+  ov1 --> badge[MaintenanceBadge.label]
+  badge --> card[PrinterCard]
+  runner[AlertRunner] --> ov2[getOverview]
+  ov2 --> due["DueState.DUE items"]
+  due --> rules["AlertRules (design 01)"]
 ```
 
 ## Behavior

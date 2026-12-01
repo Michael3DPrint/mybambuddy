@@ -34,13 +34,16 @@ Not verified: a call against a live server.
    error:    "Couldn't run the diagnostics: <reason>"  [ Try again ]
 ```
 
-```text
-DiagnosticsGroup / DiagnosticsSection (Run tap)
-  -> DiagnosticsViewModel.run(printerId)          state per printer: Running -> Done(report) | Failed(message)
-  -> DiagnosticsRepository (domain/repo)
-  -> DiagnosticsRepositoryImpl -> DiagnosticApi.getDiagnostic -> GET printers/{id}/diagnostic
-  -> PrinterDiagnosticDto -> toReport() -> DiagnosticReport(overall, checks)
-  -> DiagnosticsSection rows: DiagnosticAdvice.forCheck(id, status) -> title and fix
+```mermaid
+flowchart TD
+  ui["DiagnosticsGroup / DiagnosticsSection (Run tap)"] --> vm["DiagnosticsViewModel.run(printerId)<br/>state per printer: Running, then Done(report) or Failed(message)"]
+  vm --> repo["DiagnosticsRepository (domain repository)"]
+  repo --> impl[DiagnosticsRepositoryImpl]
+  impl --> api[DiagnosticApi.getDiagnostic]
+  api --> get["GET printers/{id}/diagnostic"]
+  get --> dto[PrinterDiagnosticDto]
+  dto --> report["toReport(): DiagnosticReport(overall, checks)"]
+  report --> rows["DiagnosticsSection rows: DiagnosticAdvice.forCheck(id, status), title and fix"]
 ```
 
 The report is never cached.

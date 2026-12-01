@@ -27,28 +27,51 @@ What Bambuddy provides (read from the Bambuddy 1.3.0 source):
 - `POST queue/{id}/start` releases a staged item.
   It can answer 409 with a filament problem, which the app repeats once with `skip_filament_check` only after the user accepts it.
 
-```text
- Source (phone picker or MakerWorld link, design 38)
-   -> upload / import (progress, Cancel)        server refuses: show its reason, nothing stored
-   -> Review: printer, plate, filament per slot, findings
-        [Add to queue]  -> staged item -> "Added to the queue. It waits there until you start it."
-        [Start print]   -> confirmation (file, plate, estimate, filament per slot, warnings with a tick)
-                        -> staged item -> start (one attempt)
-                             409 filament problem -> shown, "Print anyway" repeats once
-                        -> watch the job (see Behavior)
-   -> Cancel before anything is queued: delete what this flow created
+Phone and MakerWorld sources lead to the review, and the review ends in a staged item:
+
+```mermaid
+flowchart TD
+  source["Source: phone picker or MakerWorld link (design 38)"] --> upload["upload or import<br/>progress, Cancel"]
+  upload -- server refuses --> refused["its reason is shown, nothing stored"]
+  upload --> review["Review: printer, plate, filament per slot, findings"]
+  review -- "Add to queue" --> staged["staged item"]
+  staged --> added["Added to the queue. It waits there until you start it."]
+  review -- "Start print" --> confirm["confirmation<br/>file, plate, estimate, filament per slot, warnings with a tick"]
+  confirm --> staged2["staged item"]
+  staged2 --> start["start, one attempt"]
+  start -- 409 filament problem --> problem["shown; Print anyway repeats once"]
+  start --> watch["watch the job (see Behavior)"]
+  upload -- "Cancel before anything is queued" --> cleanup["delete what this flow created"]
 ```
 
-```text
- PrintFlowScreen (OpenDocument picker, UriPrintSource) -> PrintFlowViewModel -> PrintFileRepository (domain/repo)
- PrintFileRepositoryImpl (data/repo) -> PrintFileApi (Retrofit):
-     upload             POST library/files/, then GET library/files/{id}/plates
-     stage              POST queue/ (QueueCreateBody, manualStart true)
-     start              PrinterToolGate refusal check, then POST queue/{id}/start
-     discard            DELETE library/files/{id}
- PlatesDto.toFile -> PrintFile -> PrintFlowViewModel
- AmsRepository units + PrinterRepository printers -> SlotCandidates, FilamentMatcher, PrintValidation -> PrintFlowState (StateFlow) -> screen
- after start: StartWatcher polls QueueRepository.getQueue -> StartCheck verdict -> PrintFlowState message
+The data flows from the screen to the API and back through `PrintFlowViewModel`:
+
+```mermaid
+flowchart TD
+  screen["PrintFlowScreen<br/>OpenDocument picker, UriPrintSource"] --> vm["PrintFlowViewModel"]
+  vm --> repo["PrintFileRepository (domain/repo)"]
+  repo --> impl["PrintFileRepositoryImpl (data/repo)"]
+  impl --> api["PrintFileApi (Retrofit)"]
+  api --> upload["upload: POST library/files/<br/>then GET library/files/{id}/plates"]
+  api --> stage["stage: POST queue/<br/>QueueCreateBody, manualStart true"]
+  api --> start["start: PrinterToolGate refusal check<br/>then POST queue/{id}/start"]
+  api --> discard["discard: DELETE library/files/{id}"]
+  upload --> dto["PlatesDto.toFile"] --> file["PrintFile"] --> vm
+```
+
+The state side joins the AMS units and the printers with the matcher and the validation, and `StartWatcher` reports after the start:
+
+```mermaid
+flowchart TD
+  units["AmsRepository units"] --> cand["SlotCandidates"]
+  printers["PrinterRepository printers"] --> cand
+  cand --> matcher["FilamentMatcher"]
+  matcher --> validation["PrintValidation"]
+  validation --> state["PrintFlowState (StateFlow)"]
+  state --> screen["screen"]
+  start["after start: StartWatcher"] -- polls --> queue["QueueRepository.getQueue"]
+  queue --> check["StartCheck verdict"]
+  check --> msg["PrintFlowState message"]
 ```
 
 Nothing is cached or stored on the phone; the flow state lives in the view model.

@@ -15,9 +15,13 @@ When `LogPolicy.verbose` is off, which is every non-debuggable build, it drops d
 After a slot assignment, `SlotAssignmentViewModel` re-reads the one tray with `AmsRepository.getTray`, which reads `GET printers/{id}/status` for that printer only, never the whole AMS list or the saved copy.
 It looks after 3 s and again after 7 s, compares the result to the assigned spool and reports confirmed, still different, or unreadable.
 
-```text
-SlotAssignmentViewModel.readBack -> AmsRepository.getTray -> AmsRepositoryImpl -> AmsApi.getPrinterAmsStatus
-  -> SlotReadBack.compare -> message; a changed event refreshes the AMS list
+```mermaid
+flowchart LR
+  vm[SlotAssignmentViewModel.readBack] --> repo[AmsRepository.getTray]
+  repo --> impl[AmsRepositoryImpl]
+  impl --> api[AmsApi.getPrinterAmsStatus]
+  api --> cmp[SlotReadBack.compare]
+  cmp --> msg["message; a changed event refreshes the AMS list"]
 ```
 
 ## Queue start without a printer

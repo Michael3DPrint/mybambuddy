@@ -24,9 +24,9 @@ The design is not built; the open item is OI-63.
 ```text
  Add spool sheet            Scanner (Google Play services)          Result
  +----------------------+   +--------------------------------+
- | [Scan a barcode]     |-> | camera, auto-zoom on           |-> code + format   -> lookup
- +----------------------+   |                                |-> cancelled       -> back to the sheet, no message
-                            |                                |-> failed (reason) -> error with Help link
+ | [Scan a barcode]     |=> | camera, auto-zoom on           |=> code + format   => lookup
+ +----------------------+   |                                |=> cancelled       => back to the sheet, no message
+                            |                                |=> failed (reason) => error with Help link
 
  Failure message
  +--------------------------------------------------+
@@ -36,19 +36,26 @@ The design is not built; the open item is OI-63.
  +--------------------------------------------------+
 ```
 
-```text
- FilamentScreen -> BarcodeIntakeViewModel.scan -> BarcodeScanner (GmsBarcodeScanner)
-                     -> GmsBarcodeScanning client built with the format list and auto-zoom
-                     -> startScan: success -> Scanned(code, format) -> BarcodeResolver.resolve (design 51)
-                                   canceled -> Cancelled -> IntakeState.Idle
-                                   failure -> Failed(reason) -> BarcodeOutcome (scan failed) -> error with Help link
+```mermaid
+flowchart TD
+  screen[FilamentScreen] --> scan[BarcodeIntakeViewModel.scan]
+  scan --> scanner["BarcodeScanner (GmsBarcodeScanner)"]
+  scanner --> client["GmsBarcodeScanning client built with the format list and auto-zoom"]
+  client --> start[startScan]
+  start -- success --> scanned["Scanned(code, format)"]
+  scanned --> resolve["BarcodeResolver.resolve (design 51)"]
+  start -- canceled --> cancelled[Cancelled]
+  cancelled --> idle[IntakeState.Idle]
+  start -- failure --> failed["Failed(reason)"]
+  failed --> outcome["BarcodeOutcome (scan failed)"]
+  outcome --> err["error with Help link"]
 ```
 
 ## Behavior
 
 - A scan that returns no raw value is a failure, not a code.
 - The reason is short, user-readable text, never an exception message with internals.
-- The scan button is always shown, as today; it needs Google Play services.
+- The scan button is always shown; it needs Google Play services.
 - The scanner is not shown on a device without Play services, and the failure message says so.
 - Nothing in this path touches the network except the scanner's own module download.
 

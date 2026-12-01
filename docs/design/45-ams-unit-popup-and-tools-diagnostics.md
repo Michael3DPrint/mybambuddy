@@ -15,7 +15,7 @@ The design is built; the look, TalkBack and a real drying start have not been ch
 ## Design
 
 ```text
- Printer page, Filament area                        Tap the unit name -> popup (bottom sheet)
+ Printer page, Filament area                        Tap the unit name: popup (bottom sheet)
  +--------------------------------------------+     +------------------------------------+
  | AMS 1 (gear)   [PLA][PETG][ - ][ - ]       |     | <printer> · AMS 1                  |
  +--------------------------------------------+     | Humidity 24 %  ·  27 °C  ·  idle   |
@@ -31,13 +31,27 @@ The design is built; the look, TalkBack and a real drying start have not been ch
  Maintenance ...
 ```
 
-```text
- PrinterFilamentSection -> AmsSlotRow(onUnit) -> AmsUnitSheet(unit, DryingViewModel)
- ToolsPage (PrinterDetailPane) -> AmsViewModel.refresh -> AmsRepository.getAms -> AmsListState.Success(units)
-     -> PrinterFilter.ams(units, printerId) -> AmsToolsSection -> one StatusSection per unit (SectionStatuses.ams)
- drying panel -> DryingViewModel (confirm, one attempt) -> AmsRepository.startDrying or stopDrying
-   -> changed event and messages: collected by FilamentScreen only (AmsViewModel.refresh, snackbar)
- ToolsPage -> DiagnosticsGroup(DiagnosticsViewModel, readiness, SlicingCheckViewModel) -> SectionStatuses.group
+```mermaid
+flowchart TD
+  section[PrinterFilamentSection] --> row["AmsSlotRow(onUnit)"]
+  row --> sheet["AmsUnitSheet(unit, DryingViewModel)"]
+  tools["ToolsPage (PrinterDetailPane)"] --> refresh[AmsViewModel.refresh]
+  refresh --> get[AmsRepository.getAms]
+  get --> ok["AmsListState.Success(units)"]
+  ok --> filter["PrinterFilter.ams(units, printerId)"]
+  filter --> amstools[AmsToolsSection]
+  amstools --> status["one StatusSection per unit (SectionStatuses.ams)"]
+```
+
+Drying and diagnostics follow from the same Tools page.
+
+```mermaid
+flowchart TD
+  panel[drying panel] --> dvm["DryingViewModel<br/>confirm, one attempt"]
+  dvm --> repo["AmsRepository.startDrying or stopDrying"]
+  repo --> event["changed event and messages<br/>collected by FilamentScreen only (AmsViewModel.refresh, snackbar)"]
+  tools["ToolsPage"] --> diag["DiagnosticsGroup(DiagnosticsViewModel, readiness, SlicingCheckViewModel)"]
+  diag --> group[SectionStatuses.group]
 ```
 
 ## Behavior

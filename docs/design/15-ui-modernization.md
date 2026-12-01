@@ -49,12 +49,15 @@ Shared components in `ui/common`:
 
 Theme data flow:
 
-```text
- Appearance section --> SettingsViewModel --> SettingsRepository (themeMode, dynamicColor)
- SettingsRepository flows --> MainActivity --> MyBambuddyTheme
-                                                                  |- colorScheme (dynamic only on Android 12+ when switched on)
-                                                                  |- typography, shapes
-                                                                  '- LocalStatusColors (fixed)
+```mermaid
+flowchart LR
+  appearance[Appearance section] --> svm[SettingsViewModel]
+  svm --> repo["SettingsRepository (themeMode, dynamicColor)"]
+  repo -- flows --> main[MainActivity]
+  main --> theme[MyBambuddyTheme]
+  theme --> scheme["colorScheme (dynamic only on Android 12+ when switched on)"]
+  theme --> typo[typography, shapes]
+  theme --> status["LocalStatusColors (fixed)"]
 ```
 
 ## Behavior

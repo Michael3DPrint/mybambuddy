@@ -25,16 +25,31 @@ The design is built.
    [ : ] menu: Move up / Move down / ---- / Cancel this job / Remove from queue
 ```
 
-```text
- QueueScreen -> QueueViewModel.refresh -> QueueRepository.getQueue (CachingQueueRepository -> QueueRepositoryImpl -> QueueApi GET queue)
-   -> QueueItemDto.toDomain -> QueueItem -> QueueState.Success: cards drawn at once with a placeholder picture
-   -> loadPictures: one job after another, at most 30
-        QueueRepository.picture -> QueuePicture.sourceOf (library file, else archive, else none)
-          -> QueueApi GET library/files/{id}/thumbnail or archives/{id}/thumbnail -> bytes (refused over 3 MB)
-        -> QueueViewModel.pictures (by job id) -> QueueCard -> QueueThumb decodes at about 256 px
-   a failed picture or a job with no file keeps the placeholder
- Actions: Start now -> confirmation -> QueueViewModel.start (gated)
-          Move -> QueueViewModel.move -> reorder; Cancel or Remove -> confirmation -> cancel or remove; all then refresh the list
+The list is drawn at once, and the pictures load afterwards:
+
+```mermaid
+flowchart TD
+  screen["QueueScreen"] --> refresh["QueueViewModel.refresh"]
+  refresh --> get["QueueRepository.getQueue<br/>CachingQueueRepository, QueueRepositoryImpl, QueueApi GET queue"]
+  get --> dto["QueueItemDto.toDomain"] --> item["QueueItem"]
+  item --> success["QueueState.Success<br/>cards drawn at once with a placeholder picture"]
+  success --> load["loadPictures: one job after another, at most 30"]
+  load --> pic["QueueRepository.picture"] --> src["QueuePicture.sourceOf<br/>library file, else archive, else none"]
+  src --> thumb["QueueApi GET library/files/{id}/thumbnail or archives/{id}/thumbnail<br/>bytes, refused over 3 MB"]
+  thumb --> pics["QueueViewModel.pictures, by job id"] --> card["QueueCard"] --> qthumb["QueueThumb decodes at about 256 px"]
+  load -- "failed picture or no file" --> ph["the placeholder stays"]
+```
+
+The card actions end in a refresh of the list:
+
+```mermaid
+flowchart TD
+  start["Start now"] --> confirm["confirmation"] --> vmstart["QueueViewModel.start, gated"]
+  move["Move"] --> vmmove["QueueViewModel.move"] --> reorder["reorder"]
+  cancel["Cancel or Remove"] --> confirm2["confirmation"] --> done["cancel or remove"]
+  vmstart --> refresh["refresh the list"]
+  reorder --> refresh
+  done --> refresh
 ```
 
 ## Behavior

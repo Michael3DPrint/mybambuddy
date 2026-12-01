@@ -14,7 +14,7 @@ Existing departures are listed in an allowlist with a reason, and each fix in OI
 - A document name counts as real only when the Kotlin code declares or imports it, or a build or resource file contains it.
   A word in a comment does not count.
   A Kotlin file is written with its `.kt` extension, in prose and in diagrams, and that file must exist.
-- Names inside `text` diagram fences are checked as well as names in backticks, and `docs/OPEN_ITEMS.md` is scanned as well as the designs and the engineering standards.
+- Names inside `text` and `mermaid` diagram fences are checked as well as names in backticks, and `docs/OPEN_ITEMS.md` is scanned as well as the designs and the engineering standards.
 - Rules that must have one home (tag ID cleaning, color hex reading, temperature and time-left text, and the others in the list below) are one mechanism: a list of patterns, each with the one file allowed to contain it.
   Rejected: a general copy detector over function bodies, because it finds many harmless matches and its threshold would need tuning.
 - A design numbered 53 or higher has a "Facts shown" table and a "Live check" line.
@@ -43,33 +43,47 @@ ConsistencyTest > facts are shown one way FAILED
   "Temperature" is formatted by formattedNozzle in 32 and by TemperatureMetricItem in 45
 ```
 
-Flow of each check:
+Flow of each check, starting with the identifier check:
 
-```text
- ./gradlew :app:check
-   -> Test task inputs: docs/, README.md, AGENTS.md, app/src  (any change re-runs the tests)
-   -> DocumentationIdentifiersTest (extended)
-        names in backticks and in text fences, in docs/design, ENGINEERING_STANDARDS.md and OPEN_ITEMS.md
-        -> declared, imported, or a file name?  yes -> pass
-                                                no  -> on doc-identifier-allowlist.txt? yes -> pass, no -> fail with the document
-        -> a written file name with .kt that does not exist -> fail
-   -> ConsistencyTest  (with ConsistencyRulesTest testing the rules on samples)
-        one home per rule: pattern found outside its home and not allowlisted -> fail with the files
-        facts shown: design >= 53 without the table, or a cell naming no declaration -> fail
-                     the same fact with different formatters in two designs -> fail with both designs
-        live check: design >= 53 without a "Live check:" line -> fail
-   -> any allowlist entry that no longer matches -> fail (existing rule)
- empty paths: no design >= 53 -> the design checks pass; no pattern match -> pass
+```mermaid
+flowchart TD
+  check["./gradlew :app:check"] --> inputs["Test task inputs: docs/, README.md, AGENTS.md, app/src; any change re-runs the tests"]
+  inputs --> ident["DocumentationIdentifiersTest, extended"]
+  ident --> names["names in backticks and in text and mermaid fences, in docs/design, ENGINEERING_STANDARDS.md and OPEN_ITEMS.md"]
+  names --> declared{"declared, imported, or a file name?"}
+  declared -- yes --> pass1[pass]
+  declared -- no --> allow{"on doc-identifier-allowlist.txt?"}
+  allow -- yes --> pass2[pass]
+  allow -- no --> fail1["fail with the document"]
+  names --> kt{"a written file name with .kt that does not exist?"}
+  kt -- yes --> fail2[fail]
+```
+
+The consistency check and the empty paths:
+
+```mermaid
+flowchart TD
+  cons["ConsistencyTest, with ConsistencyRulesTest testing the rules on samples"] --> home["one home per rule: pattern found outside its home and not allowlisted"]
+  home --> fail1["fail with the files"]
+  cons --> facts["facts shown: design 53 or higher without the table, or a cell naming no declaration"]
+  facts --> fail2[fail]
+  cons --> same["the same fact with different formatters in two designs"]
+  same --> fail3["fail with both designs"]
+  cons --> live["design 53 or higher without a Live check line"]
+  live --> fail4[fail]
+  cons --> stale["any allowlist entry that no longer matches: existing rule"]
+  stale --> fail5[fail]
+  empty["empty paths: no design 53 or higher, or no pattern match"] --> pass["the checks pass"]
 ```
 
 Data flow:
 
-```text
- docs/*.md, docs/design/*.md, docs/*-allowlist.txt, app/src/**  (read as text)
-   -> ConsistencyRules (pure: extract names, match patterns, parse tables)
-   -> ConsistencyTest / DocumentationIdentifiersTest assertions
-   -> Gradle test report and the failure message above
- build.gradle.kts: tasks.withType<Test> inputs -> Gradle re-runs the tests when any of these files change
+```mermaid
+flowchart TD
+  docs["docs/*.md, docs/design/*.md, docs/*-allowlist.txt, app/src/**: read as text"] --> rules["ConsistencyRules: pure, extract names, match patterns, parse tables"]
+  rules --> asserts["ConsistencyTest and DocumentationIdentifiersTest assertions"]
+  asserts --> report["Gradle test report and the failure message above"]
+  gradle["build.gradle.kts: Test task inputs"] -- "Gradle re-runs the tests when any of these files change" --> asserts
 ```
 
 ## Behavior

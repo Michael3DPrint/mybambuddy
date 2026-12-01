@@ -19,13 +19,20 @@ SlotAssignmentViewModel    beginLoad, cancelLoad, requestLoad,    assignment, in
                            cancelConfirmation, confirmLoad, unload
 DryingViewModel            draftFor, updateDraft, startDrying,    drying drafts, start and stop
                            stopDrying
+```
 
-FilamentScreen
-  AmsViewModel ► AmsRepository.getAms (list, slot sheet)
-  SlotAssignmentViewModel ► AmsRepository.loadSpool, unloadSpool
-  DryingViewModel ► AmsRepository.startDrying, stopDrying
-  SlotAssignmentViewModel.changed, DryingViewModel.changed ► screen calls AmsViewModel.refresh()
-  SlotAssignmentViewModel.messages, DryingViewModel.messages ► the screen's one snackbar
+The three view models and the repository calls they make, with the events that return to `FilamentScreen`:
+
+```mermaid
+flowchart LR
+  ams[AmsViewModel] -- "getAms: list, slot sheet" --> repo[AmsRepository]
+  assign[SlotAssignmentViewModel] -- "loadSpool, unloadSpool" --> repo
+  drying[DryingViewModel] -- "startDrying, stopDrying" --> repo
+  assign -- changed --> screen[FilamentScreen]
+  drying -- changed --> screen
+  screen -- "calls AmsViewModel.refresh()" --> ams
+  assign -- messages --> snack[the screen's one snackbar]
+  drying -- messages --> snack
 ```
 
 ## Tests

@@ -39,15 +39,29 @@ An empty slot shows "Empty", an outlined circle and a dash.
 
 Data flow:
 
-```text
- PrinterFilamentSection (Overview) / ToolsPage (Tools tab)
-   -> AmsViewModel.refresh()
-        -> AmsRepository.getAms()  (AmsRepositoryImpl: printers, then slot assignments, then each printer's AMS status)
-        -> SpoolRepository.getSpools()  (spoolsById, for linked spools)
-   -> AmsListState.Success -> PrinterFilter.ams(units, printerId) -> AmsSlotRow -> SlotTile (SlotFillRule, barStops)
- slot tap -> AmsViewModel.chooseSlot -> SlotPickerHost (design 33)
- SlotAssignmentViewModel.changed / AmsFilamentViewModel.changed / SlotWeightSyncViewModel.changed -> AmsViewModel.refresh()
- PrinterDetailViewModel (capabilities) -> ToolAvailability -> Tools tab controls and reasons
+```mermaid
+flowchart TD
+  section["PrinterFilamentSection (Overview) / ToolsPage (Tools tab)"] --> refresh["AmsViewModel.refresh()"]
+  refresh --> ams["AmsRepository.getAms() (AmsRepositoryImpl: printers, then slot assignments, then each printer's AMS status)"]
+  refresh --> spools["SpoolRepository.getSpools() (spoolsById, for linked spools)"]
+  ams --> ok[AmsListState.Success]
+  spools --> ok
+  ok --> filter["PrinterFilter.ams(units, printerId)"]
+  filter --> row[AmsSlotRow]
+  row --> tile["SlotTile (SlotFillRule, barStops)"]
+```
+
+Slot taps, change events and the tool controls connect to that flow.
+
+```mermaid
+flowchart TD
+  tap[slot tap] --> choose[AmsViewModel.chooseSlot]
+  choose --> host["SlotPickerHost (design 33)"]
+  assign[SlotAssignmentViewModel.changed] --> refresh["AmsViewModel.refresh()"]
+  filament[AmsFilamentViewModel.changed] --> refresh
+  weight[SlotWeightSyncViewModel.changed] --> refresh
+  detail["PrinterDetailViewModel (capabilities)"] --> avail[ToolAvailability]
+  avail --> controls[Tools tab controls and reasons]
 ```
 
 Facts shown:
@@ -123,31 +137,59 @@ The tile is one button for a screen reader, so its spoken description (`SlotSpee
 
 Flow:
 
-```text
- tray + linked spool
-   -> empty slot, or no spool        -> no marker
-   -> SlotReadBack.compare DIFFERENT -> MATERIAL or COLOUR
-   -> |estimate grams - spool grams| > 10 % of label weight -> GRAMS
-   -> no differences                 -> no marker
- per difference, the sheet shows one hint:
-   GRAMS, Bambu tray UUID               -> "Update from printer" (WeightSyncRule decides, design 33)
-   GRAMS, no Bambu tray UUID            -> the printer takes the tag's settings; check the spool record
-   COLOUR or MATERIAL, RFID slot         -> the printer takes the tag's settings; check the spool record
-   COLOUR or MATERIAL, spool has a tag, slot read none -> take the spool out and put it back so the AMS reads the tag
-   COLOUR or MATERIAL otherwise          -> load the spool into the slot again to resend its settings (confirmed load)
+```mermaid
+flowchart TD
+  start[tray + linked spool] --> empty{"empty slot, or no spool?"}
+  empty -- yes --> none1[no marker]
+  empty -- no --> cmp[SlotReadBack.compare]
+  cmp -- DIFFERENT --> mc[MATERIAL or COLOUR]
+  cmp --> grams{"absolute difference of estimate grams and spool grams is over 10 % of label weight?"}
+  grams -- yes --> g[GRAMS]
+  grams -- no --> none2["no differences: no marker"]
+```
+
+For each difference, the sheet shows one hint.
+
+```mermaid
+flowchart LR
+  g1["GRAMS, Bambu tray UUID"] --> h1["Update from printer (WeightSyncRule decides, design 33)"]
+  g2["GRAMS, no Bambu tray UUID"] --> h2["the printer takes the tag's settings; check the spool record"]
+  c1["COLOUR or MATERIAL, RFID slot"] --> h2
+  c2["COLOUR or MATERIAL, spool has a tag, slot read none"] --> h3["take the spool out and put it back so the AMS reads the tag"]
+  c3["COLOUR or MATERIAL otherwise"] --> h4["load the spool into the slot again to resend its settings (confirmed load)"]
 ```
 
 Data flow:
 
-```text
- AmsViewModel (units, spoolsById)
-   -> AmsSlotRow -> SlotTile -> SlotMismatchRule.check(tray, linked spool) -> marker and spoken text
-   -> slot tap -> AmsViewModel.chooseSlot -> SlotPickerHost -> ModalBottomSheet -> SlotSheet
-        -> SlotMismatchNote -> SlotMismatchRule.check, SlotMismatchText.lines -> differences and hints
- PrintFlowViewModel / QueueJobViewModel
-   -> AmsRepository.getAms() and SpoolRepository.getSpools() -> state.units, state.spoolsById
-   -> SlotCandidates.of(units, printerId, spoolsById) -> SlotFillRule.estimate(tray, linked spool)
-   -> PrintReviewStep / SlicePageContent / SlicePageDialog / JobSettingsTab -> AmsTilePicker(units, spoolsById) -> AmsSlotRow
+On the AMS screens, the tile and the slot sheet both call the rule.
+
+```mermaid
+flowchart TD
+  vm["AmsViewModel (units, spoolsById)"] --> row[AmsSlotRow]
+  row --> tile[SlotTile]
+  tile --> rule1["SlotMismatchRule.check(tray, linked spool)"]
+  rule1 --> marker[marker and spoken text]
+  vm --> tap[slot tap]
+  tap --> choose[AmsViewModel.chooseSlot]
+  choose --> host[SlotPickerHost]
+  host --> sheet[ModalBottomSheet]
+  sheet --> slot[SlotSheet]
+  slot --> note[SlotMismatchNote]
+  note --> rule2["SlotMismatchRule.check, SlotMismatchText.lines"]
+  rule2 --> hints[differences and hints]
+```
+
+In the print flow and the queue job settings, the view models read the spools next to the AMS units.
+
+```mermaid
+flowchart TD
+  vms["PrintFlowViewModel / QueueJobViewModel"] --> read["AmsRepository.getAms() and SpoolRepository.getSpools()"]
+  read --> state["state.units, state.spoolsById"]
+  state --> cand["SlotCandidates.of(units, printerId, spoolsById)"]
+  cand --> est["SlotFillRule.estimate(tray, linked spool)"]
+  state --> screens["PrintReviewStep / SlicePageContent / SlicePageDialog / JobSettingsTab"]
+  screens --> picker["AmsTilePicker(units, spoolsById)"]
+  picker --> row[AmsSlotRow]
 ```
 
 ### Mismatch behavior
