@@ -36,7 +36,7 @@ The design is built; how it looks and sounds on a phone (TalkBack, Accessibility
  +----------------------------+            +---------------------------+    +-----------------------+
  | Settings                   |            | < Setup help              |    | < Install Bambuddy... |
  | [Connection] [App]         |            | [Guide][Fix a problem][This phone]
- | (?) Setup help           > |  -- tap -> |  How is the server        |    | numbered steps        |
+ | (?) Setup help           > |  == tap => |  How is the server        |    | numbered steps        |
  | (s) Find Bambuddy        > |            |  installed?               |    | Sources               |
  | Server address ...         |            |  ( Docker | Home Assistant OS )  +-----------------------+
  | API key ...                |            |  1 Install Bambuddy     > |
@@ -49,13 +49,21 @@ The design is built; how it looks and sounds on a phone (TalkBack, Accessibility
  | (?) The server rejected the key   > |     | [Find Bambuddy on this network]   |
 ```
 
-```text
- Settings -> NavRow "Setup help" -> LocalOpenHelpTab(GUIDE) -> ProvideHelp -> HelpIndexScreen (Guide)
- Settings -> NavRow "Find Bambuddy" -> LocalOpenHelpTab(PHONE) -> This phone tab -> result -> onUseAddress
-     -> the Settings address field is filled; the user presses Save settings
- error or failed check -> HelpButton -> ProvideHelp opens the topic; Back returns to the tab chosen by HelpTabs.forTopic
- HelpButton with no topic for the error -> the Fix a problem tab
- no result from Find Bambuddy -> the words say why and the manual address field is one tap away
+```mermaid
+flowchart TD
+  settings[Settings] --> help["NavRow Setup help"]
+  help --> guidetab["LocalOpenHelpTab(GUIDE)"]
+  guidetab --> indexkey[HelpIndexKey]
+  indexkey --> index["HelpIndexScreen (Guide)"]
+  settings --> find["NavRow Find Bambuddy"]
+  find --> phonetab["LocalOpenHelpTab(PHONE)"]
+  phonetab --> phone["This phone tab"]
+  phone -- result --> use[onUseAddress]
+  use --> filled["the Settings address field is filled<br/>the user presses Save settings"]
+  phone -- no result --> words["the words say why and the manual address field is one tap away"]
+  failed["error or failed check"] --> button[HelpButton]
+  button --> topickey["HelpTopicKey opens the topic<br/>Back returns to the tab chosen by HelpTabs.forTopic"]
+  button -- no topic for the error --> fix["the Fix a problem tab"]
 ```
 
 The help library, the error-to-topic mapping and the checks are shared with the welcome screen, which uses the same checks and the same Find Bambuddy button.

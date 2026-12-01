@@ -31,19 +31,27 @@ Printers tab                          Printer page (tap a card)
 
 On a wide screen the printer page is the right pane of the Printers tab (design 28).
 
-```text
- tap a card              -> printer page, Overview tab
- tap the Remote control line -> the same page, Tools tab (ToolsRequest)
- printer page Queue tab  -> QueueScreen with this printer's id
- printer page Tools tab  -> MaintenanceScreen (and tools) with this printer's id
- bottom bar Queue        -> QueueScreen with no printer id = all printers
- Back from the printer page -> BackPolicy: Routes.DETAIL returns to the main page
+```mermaid
+flowchart LR
+  card[tap a card] --> overview[printer page, Overview tab]
+  remote[tap the Remote control line] --> tools["the same page, Tools tab (the tools flag of the key)"]
+  qtab[printer page Queue tab] --> qone["QueueScreen with this printer's id"]
+  ttab[printer page Tools tab] --> maint["MaintenanceScreen (and tools) with this printer's id"]
+  bar[bottom bar Queue] --> qall["QueueScreen with no printer id = all printers"]
+  back[Back from the printer page] --> reducer["NavReducer.back returns to the tab it opened from"]
 ```
 
-```text
- PrintersViewModel (polled Printer.capabilities) -> ReadinessEvaluator -> PrintersUiState.readiness -> PrinterCard line
- QueueRepository -> QueueViewModel(printerId?) -> PrinterFilter.queue -> QueueScreen
- MaintenanceRepository -> MaintenanceViewModel(printerId?) -> PrinterFilter.maintenance -> MaintenanceScreen
+```mermaid
+flowchart LR
+  pvm["PrintersViewModel (polled Printer.capabilities)"] --> eval[ReadinessEvaluator]
+  eval --> ready[PrintersUiState.readiness]
+  ready --> line[PrinterCard line]
+  qrepo[QueueRepository] --> qvm["QueueViewModel(printerId?)"]
+  qvm --> qf[PrinterFilter.queue]
+  qf --> qs[QueueScreen]
+  mrepo[MaintenanceRepository] --> mvm["MaintenanceViewModel(printerId?)"]
+  mvm --> mf[PrinterFilter.maintenance]
+  mf --> ms[MaintenanceScreen]
 ```
 
 ## Behavior
@@ -54,5 +62,5 @@ On a wide screen the printer page is the right pane of the Printers tab (design 
 
 ## Tests
 
-Unit tests cover `PrinterFilter` and `BackPolicy`.
+Unit tests cover `PrinterFilter` and, for Back, `NavReducer`.
 How the screens look is not covered by tests.

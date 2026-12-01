@@ -15,3 +15,4 @@ RepositoryImpl | the suffix pattern of repository implementations
 UiState | the suffix pattern of screen state classes
 ViewModels | the plural of the Android class name
 BarcodeIndexRefresher | proposed in design 51, not built (OI-64)
+ListDetailSceneStrategy | an Android library class named in design 58 as a rejected alternative, not used

@@ -35,6 +35,11 @@ Follow the hard rules below, run the check command before you call any task done
    Commit with the GitHub no-reply identity.
    Never bypass the owner's commit guard (`pii-guard`) with `--no-verify`.
 
+## Navigation
+
+- Move between screens only through Navigation 3 keys and `NavReducer`, never with a route string or a boolean flag (`docs/ENGINEERING_STANDARDS.md` and design 58).
+- A new screen adds a key, an entry in `AppNavHost` and a reducer rule with a test, and its design draws the flow in Mermaid.
+
 ## Before you call a task done
 
 Run `./gradlew :app:ktlintSourcesFormat :app:check` from the repository root and make it pass.
@@ -62,6 +67,7 @@ Commit with the co-author line.
 
 - Follow `docs/WRITING_STANDARDS.md`: summary paragraph first, present tense, no history, one sentence per line.
 - Verify every name and behavior against the code before you write it.
+- Draw flows and data flows in Mermaid and wireframes in a `text` fence (design 62).
 - Trace each data-flow diagram through the real classes, from screen to API and back, before you keep or change it.
 - Delete a document that only records the past.
 

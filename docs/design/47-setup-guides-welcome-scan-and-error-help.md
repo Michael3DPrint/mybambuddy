@@ -33,32 +33,53 @@ Layout of the help screens (the Settings split and tabs are in design 48):
  |  [I have an address]     |      +--------------------------+  |
  |  [guides]  --------------+--+                                 v
  +-----+--------------------+  |   +------------------------------+
-       v                       +-->| Setup help: Guide | Fix a    |
+       v                       +==>| Setup help: Guide | Fix a    |
  Server setup screen               |  problem | This phone        |
                                    +--------------+---------------+
- Error card --[Help]--> topic page <---------------+
+ Error card ==[Help]==> topic page <---------------+
 ```
 
 Flow:
 
-```text
- SetupGate -> WelcomeScreen -> [Find Bambuddy] -> sweep -> found: address prefilled in the setup screen
-                |                                       -> none or denied: "type the address"
-                +-> [I have an address and key] -> SetupScreen
-                +-> [guides] -> Setup help (Guide tab)
- error card -> HelpButton -> ErrorHelp.topicFor(kind) -> topic page; unmapped kind -> "Fix a problem" tab
+```mermaid
+flowchart TD
+  gate[SetupGate] --> welcome[WelcomeScreen]
+  welcome -- Find Bambuddy --> sweep[sweep]
+  sweep -- found --> prefill["address prefilled in the setup screen"]
+  sweep -- none or denied --> type["type the address"]
+  welcome -- I have an address and key --> setup[SetupScreen]
+  welcome -- guides --> guide["Setup help (Guide tab)"]
+  card[error card] --> button[HelpButton]
+  button --> topic["ErrorHelp.topicFor(kind)"]
+  topic --> page[topic page]
+  topic -- unmapped kind --> fix["Fix a problem tab"]
 ```
 
 Data flow:
 
-```text
- InstallGuides, SharedGuides, TroubleshootingTopics (static text, source URL, read date)
-     -> HelpLibrary -> HelpIndexScreen / HelpTopicScreen   (opened through ProvideHelp: LocalOpenHelp, LocalOpenHelpTab)
- ErrorNotice -> HelpButton -> ErrorHelp.topicFor(ErrorKind) -> HelpTopicId -> HelpTopicScreen
- WelcomeScreen / "This phone" tab -> WelcomeViewModel -> NetworkInfo (AndroidNetworkInfo: Wi-Fi subnet, VPN transport, installed package)
-     -> checkRows (words and level)
- WelcomeViewModel.find -> SubnetRules.hosts -> BambuddyFinder -> HealthProbe (OkHttpHealthProbe: GET http://host:8000/health) -> FindState
- Found host -> onUseHost / onUseAddress -> server address in the setup screen or in Settings (not saved until the user saves)
+```mermaid
+flowchart TD
+  guides["InstallGuides, SharedGuides, TroubleshootingTopics<br/>static text, source URL, read date"] --> lib[HelpLibrary]
+  lib --> screens["HelpIndexScreen / HelpTopicScreen<br/>opened through the back stack: LocalOpenHelp, LocalOpenHelpTab, design 61"]
+  notice[ErrorNotice] --> button[HelpButton]
+  button --> topicfor["ErrorHelp.topicFor(ErrorKind)"]
+  topicfor --> id[HelpTopicId]
+  id --> topicscreen[HelpTopicScreen]
+```
+
+The welcome screen and the This phone tab share the network checks and the Find Bambuddy sweep.
+
+```mermaid
+flowchart TD
+  ui["WelcomeScreen / This phone tab"] --> vm[WelcomeViewModel]
+  vm --> net["NetworkInfo<br/>AndroidNetworkInfo: Wi-Fi subnet, VPN transport, installed package"]
+  net --> rows["checkRows (words and level)"]
+  vm -- find --> hosts[SubnetRules.hosts]
+  hosts --> finder[BambuddyFinder]
+  finder --> probe["HealthProbe<br/>OkHttpHealthProbe: GET http://host:8000/health"]
+  probe --> state[FindState]
+  state --> use["Found host: onUseHost / onUseAddress"]
+  use --> addr["server address in the setup screen or in Settings<br/>not saved until the user saves"]
 ```
 
 ## Behavior

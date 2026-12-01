@@ -78,6 +78,10 @@ Flow: `server JSON -> DTO (data/api/dto) -> mapper -> domain model (domain/model
   Other printer commands go through `PrinterToolGate` and `DeveloperModeGuard` and fail **open** when status cannot be read.
   The reason is that the printer and Bambuddy still refuse what they cannot do, and blocking every control on a flaky read would be worse.
   Confirmation is separate from both: see section 10.
+- **Navigation.**
+  Every screen change is a change to the Navigation 3 back stack of typed `NavKey` keys, and only `NavReducer` changes it (designs 58 to 61).
+  A screen opens another page through the `LocalOpen…` functions or a callback and never keeps a route string or a route flag of its own.
+  A new screen adds a key, an entry and a reducer rule with a test, and its design draws the flow in Mermaid (design 62).
 - **Client-side refusals** return `ApiErrorType.UNSUPPORTED` with a message that says why and what to do; `toUiErrorState` shows it as written.
   Test the message through the UI path, not only the repository.
 - **Test doubles live in test sources**, never in `main`.

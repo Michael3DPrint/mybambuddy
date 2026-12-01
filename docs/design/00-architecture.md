@@ -19,39 +19,53 @@ The design is built; the feature designs only describe what is specific to them.
 
 ## Design
 
-```text
-Screen (Compose)        events up, UiState down
-  |
-ViewModel               one per screen, takes repository interfaces
-  |
-domain/repo             interfaces: PrinterRepository, AmsRepository, SpoolRepository,
-                        QueueRepository, MaintenanceRepository, HistoryRepository, ...
-domain/policy, alerts   pure Kotlin rules: LowStockPolicy, HmsExplainer, AlertRules,
-                        ReadinessEvaluator, QueueOrdering, MaintenanceBadge
-  |
-data/repo               implementations (XRepositoryImpl) and CachingXRepository decorators
-data/api (+ dto)        Retrofit interfaces and DTOs; mappers turn DTOs into domain models
-data/store, data/prefs  JsonCacheStore files, SettingsRepositoryImpl (DataStore plus encrypted key), AlertPrefs
-platform/               Android adapters: AlertWorker, AndroidAlertNotifier, GmsBarcodeScanner,
-                        AndroidNfcGateway, widget provider
-di/AppContainer         composition root
+```mermaid
+flowchart TD
+  screen["Screen (Compose)<br/>events up, UiState down"] --> vm["ViewModel<br/>one per screen, takes repository interfaces"]
+  vm --> repo["domain/repo interfaces:<br/>PrinterRepository, AmsRepository, SpoolRepository,<br/>QueueRepository, MaintenanceRepository, HistoryRepository, ..."]
+  repo --> policy["domain/policy, alerts: pure Kotlin rules:<br/>LowStockPolicy, HmsExplainer, AlertRules,<br/>ReadinessEvaluator, QueueOrdering, MaintenanceBadge"]
+  policy --> impl["data/repo: implementations and caching decorators<br/>for example QueueRepositoryImpl and CachingQueueRepository"]
+  impl --> api["data/api (+ dto): Retrofit interfaces and DTOs<br/>mappers turn DTOs into domain models"]
+  api --> store["data/store, data/prefs: JsonCacheStore files,<br/>SettingsRepositoryImpl (DataStore plus encrypted key), AlertPrefs"]
+  store --> platform["platform/: Android adapters: AlertWorker, AndroidAlertNotifier,<br/>GmsBarcodeScanner, AndroidNfcGateway, widget provider"]
+  platform --> di["di/AppContainer: composition root"]
 ```
 
 Read path with offline mode:
 
-```text
-Screen -> ViewModel -> XRepository (interface)
-                         |
-                  CachingXRepository --> XRepositoryImpl --> XApi (Retrofit) --> Bambuddy
-                         |  success: CachedSource saves to JsonCacheStore, ConnectivityStatus.markOnline
-                         |  unreachable: serve saved copy, ConnectivityStatus.markOffline
-                         v
-                  ApiResult.Success(data)
+```mermaid
+flowchart TD
+  screen[Screen] --> vm[ViewModel]
+  vm --> iface["Repository interface"]
+  iface --> caching["Caching repository<br/>for example CachingQueueRepository"]
+  caching --> impl["Repository implementation<br/>for example QueueRepositoryImpl"]
+  impl --> api["Retrofit API interface<br/>for example QueueApi"]
+  api --> server[Bambuddy]
+  caching -- success --> save["CachedSource saves to JsonCacheStore<br/>ConnectivityStatus.markOnline"]
+  caching -- unreachable --> saved["serve saved copy<br/>ConnectivityStatus.markOffline"]
+  save --> result["ApiResult.Success(data)"]
+  saved --> result
+```
 
-ConnectivityStatus.state --> MainActivity --> OfflineBanner; ViewModels read it to refuse actions
+The offline state reaches the screens and the banner.
 
-AlertWorker --> AlertRunner --> live (undecorated) repositories --> AlertRules --> AndroidAlertNotifier
-                                 AlertMemoryFileStore keeps the last observation
+```mermaid
+flowchart LR
+  state["ConnectivityStatus.state"] --> main[MainActivity]
+  main --> shell[AppShell]
+  shell --> banner[OfflineBanner]
+  state --> vms["ViewModels read it to refuse actions"]
+```
+
+The alert worker reads the live repositories.
+
+```mermaid
+flowchart LR
+  worker[AlertWorker] --> runner[AlertRunner]
+  runner --> live["live (undecorated) repositories"]
+  live --> rules[AlertRules]
+  rules --> notifier[AndroidAlertNotifier]
+  runner --- memory["AlertMemoryFileStore keeps the last observation"]
 ```
 
 ## Behavior
@@ -61,7 +75,7 @@ AlertWorker --> AlertRunner --> live (undecorated) repositories --> AlertRules -
 - `AppContainer` exposes the decorated repositories to the UI and keeps the live ones private for the alert check and the widget refresh.
 - `ReadinessCheckImpl` reads printer status (GET only), and `ReadinessEvaluator` decides the tooling mode and which tools are available.
 - `DeveloperModeGuard` implements `PrinterToolGate`, which the repositories that send commands call first (designs 10 and 11).
-- `Routes` names the pages `MainActivity` switches between, `AppTab` names the tabs, and `BackPolicy` decides the back step (design 22, design 30).
+- Every screen is a Navigation 3 key, `NavReducer` changes the back stack, and `AppTab` names the tabs (designs 22, 30 and 58).
 - A notification tap reaches the app through `DeepLinks`, which accepts only numeric ids.
 
 ## Tests

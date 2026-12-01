@@ -1,40 +1,41 @@
 # 22: Back navigation
 
 The system Back button goes to the previous page instead of closing the app.
-`BackPolicy.onBack(route, tab)` is a pure rule that `MainActivity` wires to a Compose `BackHandler`.
+The Navigation 3 back stack gives the rule, because Printers is always its root and every other tab or page is pushed on it (designs 58 and 59).
 The design is built.
 
 ## Decisions
 
-- One level only: the nested pages (printer detail and alerts) open from the main page, so Back returns there.
-  A full back stack was rejected because no page is reachable from two parents.
-- From another tab Back selects the Printers tab, and the next press leaves the app.
+- Printers is the root of the stack after Setup, so Back from another tab returns to Printers and the next press leaves the app.
   Remembering the previous tab was rejected because Back would loop between tabs.
-- Setup has nothing before it, so Back leaves the app.
-- An unknown route leaves the app, so Back can never trap the user.
-- Dialogs and sheets handle Back themselves before the activity handler runs.
+- Nested pages (a printer's page, Alerts, Setup help, the print flow and a queue job) sit above their tab, so Back returns to that tab.
+- Setup is the only key on the first run, so Back leaves the app.
+- Back with one key left changes nothing, and the library then lets the system close the app, so Back can never trap the user.
+- Dialogs and sheets handle Back themselves before the stack does, and the print flow's dialog closes its slice page first.
 
 ## Design
 
-```text
-Back pressed
-  |-- route detail or alerts          -> BackStep.GO_TO_MAIN        (selected tab is kept)
-  |-- route main, tab not Printers    -> BackStep.SELECT_PRINTERS
-  |-- route main on Printers, setup,
-  |   or any other route              -> BackStep.LEAVE_APP         (handler disabled, system closes the app)
+Facts shown: none; this design has no screen.
+
+```mermaid
+stateDiagram-v2
+  [*] --> root
+  root --> tab: choose another tab
+  tab --> root: Back
+  root --> [*]: Back leaves the app
+  tab --> page: open a page
+  root --> page: open a page
+  page --> tab: Back
+  page --> root: Back from a page on Printers
 ```
 
-```text
-system Back -> BackHandler (MainActivity) -> BackPolicy.onBack(screen, selectedTab) -> BackStep
-  GO_TO_MAIN -> currentScreen = Routes.MAIN
-  SELECT_PRINTERS -> selectedTab = AppTab.PRINTERS
-```
-
-`Routes` holds the route names used by both `MainActivity` and the policy.
-On a wide layout `MainActivity` passes main instead of detail, because detail is a pane beside the list.
-A tapped notification opens the detail route; Back from it goes to main like a tap in the list.
+`NavReducer.back` removes the top key and `NavDisplay` calls it for the system Back gesture, so no screen handles Back itself.
+On a wide layout the printer's page is a pane of the Printers tab, so Back from it leaves the app like Back from the list.
+A tapped notification opens the printer's page above the tab that was open, and Back from it returns to that tab.
 
 ## Tests
 
-`BackPolicyTest` covers each rule, the unknown route, and a walk from detail to exit.
+`NavReducerTest` covers Back from a tab, a page and Setup, and a walk from a notification to the exit.
 Dialog and sheet Back handling is not covered by unit tests.
+
+- Live check: not applicable.

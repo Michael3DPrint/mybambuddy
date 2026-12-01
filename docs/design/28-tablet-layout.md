@@ -27,15 +27,16 @@ The design is built; it changes layout only and makes no server calls.
  +-------+---------------------+----------------------+
 ```
 
-```text
- screenWidthDp -> ScreenWidthPolicy.isWide
-   wide:  rail instead of bottom bar; PrintersTab shows list and detail pane side by side
-          tap a printer -> selectedPrinterId changes, the right pane follows; the pane's Back clears it
-   phone: tap a printer -> Routes.DETAIL page; Back returns
- Routes.DETAIL on a phone, then unfolded -> drawn as the main page with that printer in the right pane
+```mermaid
+flowchart TD
+  width[screenWidthDp] --> policy[ScreenWidthPolicy.isWide]
+  policy -- wide --> rail["rail instead of bottom bar; PrintersTab shows list and detail pane side by side"]
+  rail --> tapw["tap a printer: PrintersKey.selected changes, the right pane follows; the pane's Back clears it"]
+  policy -- phone --> tapp["tap a printer: PrinterKey page above the tab; Back returns"]
+  tapp -- unfolded --> fit["NavReducer.fitToWidth makes it the chosen printer of PrintersKey, in the right pane"]
 ```
 
-State is `selectedPrinterId` and the current route in `MainActivity`, kept across rotation and folding; nothing is persisted or sent.
+State is the Navigation 3 back stack, whose `PrintersKey` holds the chosen printer; it is kept across rotation and folding, and nothing else is persisted or sent.
 
 ## Tests
 

@@ -57,6 +57,7 @@ When an open item is finished, move it here in the same change.
 - A navigation rail and side-by-side layout on tablets and foldables.
 - Spoken descriptions, headings, live regions and large-font layouts, with contrast checked in unit tests.
 - Shared UI patterns: one tab row, one error notice with a Help link, and navigation rows.
+- Navigation 3: typed keys, one back stack and a tested reducer, with a tab crossfade and a page slide (designs 58 to 63).
 
 ## Engineering
 

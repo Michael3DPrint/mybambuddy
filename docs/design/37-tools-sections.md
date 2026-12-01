@@ -33,16 +33,28 @@ The Tools tab shows these sections, collapsed by default:
                                    Maintenance      ✓ Nothing due    ✗ Chamber light  <reason>
 ```
 
-```text
- PrinterReadiness (ReadinessEvaluator) -> RemoteControlWords -> card line (RemoteControlLine) and RemoteControlSection
- HmsStatus list + PrinterState -> SectionStatuses.printerStatus -> PrinterStatusSection
- AmsUnit -> SectionStatuses.ams -> AmsToolsSection (one StatusSection per unit)
- DiagnosticsViewModel state -> SectionStatuses.diagnostics --+
- SlicingCheckViewModel state -> SectionStatuses.slicing -----+--> SectionStatuses.group -> DiagnosticsGroup
- maintenance due and soon counts -> SectionStatuses.maintenance -> MaintenanceScreen
- every section -> StatusSection (heading, StatusMark, chevron, body)
- tap on the card's Remote control line -> MainActivity.toolsFor = ToolsRequest.afterLineTap
-   -> PrinterDetailPane(openTools) -> Tools tab -> ToolsRequest.afterHandled clears it
+```mermaid
+flowchart TD
+  ready["PrinterReadiness<br/>ReadinessEvaluator"] --> words["RemoteControlWords"]
+  words --> line["card line: RemoteControlLine"]
+  words --> rsec["RemoteControlSection"]
+  hms["HmsStatus list + PrinterState"] --> ps["SectionStatuses.printerStatus"] --> psec["PrinterStatusSection"]
+  ams["AmsUnit"] --> sams["SectionStatuses.ams"] --> amssec["AmsToolsSection<br/>one StatusSection per unit"]
+  diag["DiagnosticsViewModel state"] --> sdiag["SectionStatuses.diagnostics"] --> group["SectionStatuses.group"]
+  slicing["SlicingCheckViewModel state"] --> sslic["SectionStatuses.slicing"] --> group
+  group --> dgroup["DiagnosticsGroup"]
+  maint["maintenance due and soon counts"] --> smaint["SectionStatuses.maintenance"] --> msc["MaintenanceScreen"]
+  every["every section"] --> status["StatusSection<br/>heading, StatusMark, chevron, body"]
+```
+
+Tapping the Remote control line opens the printer on its Tools tab once:
+
+```mermaid
+flowchart TD
+  tap["tap on the card's Remote control line"] --> open["NavReducer.openPrinter(tools = true)"]
+  open --> pane["PrinterDetailPane(openTools)"]
+  pane --> tools["Tools tab"]
+  tools --> consume["NavReducer.consumeTools clears it"]
 ```
 
 ## Behavior
@@ -51,12 +63,12 @@ The Tools tab shows these sections, collapsed by default:
   Its spoken text is "<title>, <status>" with Expanded or Collapsed, and it is a disclosure, not a menu.
   The expanded state is remembered by section title while the screen is open.
 - `SectionStatuses` is pure; an unknown or unreported state is neutral, never good.
-- `ToolsRequest` is a one-shot request that names one printer.
+- The `tools` flag of the printer's key is a one-shot request that names one printer.
   Tapping the Remote control line raises it, the printer page uses it once, and tapping the card cancels it, so an ordinary tap never lands on Tools.
 - Status icon colors come from the existing status colors and are checked at 3:1 against the card surfaces in light and dark by a build test.
 
 ## Tests
 
-- Unit tests cover `RemoteControlWords`, the `SectionStatuses` rules and the `ToolsRequest` sequence.
+- Unit tests cover `RemoteControlWords`, the `SectionStatuses` rules and, in `NavReducerTest`, the one-shot Tools request.
 - `ContrastRulesTest` covers the icon contrast.
 - Not verified here: how the sections look and read with a screen reader on a device.

@@ -29,6 +29,7 @@ Layers depend in one direction: screens on view models, view models on `domain/r
 - `data/repo`: the implementations, the offline-cache decorators (`CachingPrinterRepository` and its siblings), `DeveloperModeGuard` and `ReadinessCheckImpl`.
 - `domain/policy`: pure rules with no I/O, for example `SlotLoadPolicy`, `ToolAvailability`, `ReadinessEvaluator`, `HmsExplainer`, `LowStockPolicy` and `ServerUrlPolicy`.
 - `domain/model/PrinterTool.kt`: the one table of printer tools and which need Developer LAN mode.
+- `ui/navigation`: the Navigation 3 keys and `NavReducer`; `AppNavHost` shows the screen for the top key and `AppShell` draws the bars and the offline banner (designs 58 to 61 and 63).
 - `ui/*`: one view model per screen; screens only render state. `di/AppContainer.kt` builds the repositories and `MainActivity` wires the view models.
 - `platform/`: Android integrations for NFC, the barcode scanner, alerts and the widget.
 
@@ -186,6 +187,11 @@ Reading order for a newcomer: `README.md`, this file, `docs/ENGINEERING_STANDARD
 | `docs/design/55-insert-then-load.md` | Insert the spool, then load |
 | `docs/design/56-camera-reconnect.md` | Live camera reconnects |
 | `docs/design/57-display-mocks.md` | Display mocks and document link checks |
+| `docs/design/58-navigation-3.md` | Navigation 3 |
+| `docs/design/59-navigation-keys-and-reducer.md` | Navigation keys and the reducer |
+| `docs/design/60-navigation-shell-and-tabs.md` | Navigation shell and tabs |
+| `docs/design/61-navigation-pages-and-overlays.md` | Printer page, Alerts, Help, print flow and queue job |
+| `docs/design/63-screen-transitions.md` | Tab crossfade and page slide |
 | `docs/design/filament-ams-drying-nfc-barcode.md` | Filament tab: spools, AMS, drying, NFC tags and barcode |
 
 ## Glossary

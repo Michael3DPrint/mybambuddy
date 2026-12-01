@@ -7,7 +7,7 @@ The design is built; what is not built is listed in OI-53.
 
 ## Decisions
 
-- **One flow, two entry points.** Both buttons open the same flow through `LocalOpenPrintFlow`, hosted once in the main activity by `ProvidePrintFlow`.
+- **One flow, two entry points.** Both buttons open the same flow through `LocalOpenPrintFlow`, which `ProvideNavigationActions` supplies to every screen and which pushes `PrintFlowKey`.
   The overview passes its printer id so the review is pre-set; the queue passes the printer when opened from one printer's queue, otherwise the review asks.
 - **Pause and Cancel appear only while something is active.** `OverviewAction` decides: printing or paused shows Pause or Resume and Cancel print, error shows Cancel print only (it clears the error), every other state shows Print.
   Print is hidden while something is active.
@@ -24,30 +24,44 @@ The design is built; what is not built is listed in OI-53.
  | No Active Print               |       | Benchy.gcode.3mf              |
  | [          Print         ]    |       | [ Pause ]   [ Cancel print ]  |
  +-------------------------------+       +-------------------------------+
+```
 
- Print / Print a file -> Source step: [From this phone] [From a MakerWorld link]
-   phone     -> system document picker -> upload (design 35)
-   MakerWorld -> paste link -> look up -> choose a plate configuration -> Import
-              -> design 35 review
+Print or Print a file opens the Source step with two choices:
+
+```mermaid
+flowchart TD
+  print["Print / Print a file"] --> source["Source step: From this phone or From a MakerWorld link"]
+  source -- phone --> picker["system document picker"]
+  picker --> upload["upload (design 35)"]
+  source -- MakerWorld --> paste["paste link"]
+  paste --> lookup["look up"]
+  lookup --> plate["choose a plate configuration"]
+  plate --> import["Import"]
+  import --> review["design 35 review"]
 ```
 
 MakerWorld path and its error paths:
 
-```text
- link text not a MakerWorld model link -> field error, nothing sent
- GET makerworld/status:  server cannot download (not signed in, or sign-in expired) -> help text, stop
- POST makerworld/resolve -> error: its reason is shown, one tap is one attempt
- choose plate configuration -> POST makerworld/import (once) -> library file id
- -> plates read -> design 35 review
+```mermaid
+flowchart TD
+  bad["link text not a MakerWorld model link"] --> fielderr["field error, nothing sent"]
+  status["GET makerworld/status"] -- "server cannot download: not signed in, or sign-in expired" --> help["help text, stop"]
+  resolve["POST makerworld/resolve"] -- error --> reason["its reason is shown, one tap is one attempt"]
+  choose["choose plate configuration"] --> imp["POST makerworld/import, once"]
+  imp --> fileid["library file id"]
+  fileid --> plates["plates read"]
+  plates --> review["design 35 review"]
 ```
 
-```text
- link text -> MakerWorldLink.parse -> PrintFlowViewModel.lookUpLink
-   -> PrintFileRepository.makerWorldAccess / resolveMakerWorld / importMakerWorld
-   -> PrintFileRepositoryImpl -> PrintFileApi (makerworld/status, resolve, import, thumbnail)
-   -> MakerWorldModel, PrintFile -> PrintFlowState -> PrintLinkStep, review
- PrinterState -> OverviewAction.forState -> PrinterControlRow (Print or Pause and Cancel)
- header: Printer name and model -> PrinterTitle
+```mermaid
+flowchart TD
+  link["link text"] --> parse["MakerWorldLink.parse"] --> look["PrintFlowViewModel.lookUpLink"]
+  look --> repo["PrintFileRepository<br/>makerWorldAccess / resolveMakerWorld / importMakerWorld"]
+  repo --> impl["PrintFileRepositoryImpl"]
+  impl --> api["PrintFileApi<br/>makerworld/status, resolve, import, thumbnail"]
+  api --> model["MakerWorldModel, PrintFile"] --> pfs["PrintFlowState"] --> step["PrintLinkStep, review"]
+  state["PrinterState"] --> action["OverviewAction.forState"] --> row["PrinterControlRow<br/>Print or Pause and Cancel"]
+  header["header: Printer name and model"] --> title["PrinterTitle"]
 ```
 
 ## Behavior

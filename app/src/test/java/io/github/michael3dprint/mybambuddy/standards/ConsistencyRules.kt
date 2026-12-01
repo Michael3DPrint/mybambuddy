@@ -33,14 +33,14 @@ object ConsistencyRules {
     private val nameInBackticks = Regex("`([A-Z][a-z0-9]+(?:[A-Z][A-Za-z0-9]*)+)(?:\\(\\))?`")
     private val fileInBackticks = Regex("`([A-Za-z0-9_]+)\\.kt`")
     private val fileInFence = Regex("""\b([A-Za-z0-9_]+)\.kt\b""")
-    private val textFence = Regex("```text\\n([\\s\\S]*?)```")
+    private val textFence = Regex("```(?:text|mermaid)\\n([\\s\\S]*?)```")
     private val declaration = Regex(
         """\b(?:class|object|interface|fun|val|var|typealias)\s+(?:<[^>]*>\s*)?(?:[A-Za-z0-9_]+\.)*([A-Za-z_][A-Za-z0-9_]*)""",
     )
     private val import = Regex("""^import\s+[\w.]+\.(\w+)(?:\s+as\s+(\w+))?""", RegexOption.MULTILINE)
     private val enumEntry = Regex("""enum class [^{]*\{([^;}]*)""")
 
-    /** CamelCase names a document mentions in backticks or inside `text` diagram fences. */
+    /** CamelCase names a document mentions in backticks or inside `text` and `mermaid` diagram fences. */
     fun documentNames(markdown: String): Set<String> = nameInBackticks.findAll(markdown).map { it.groupValues[1] }.toSet() +
         textFence.findAll(markdown).flatMap { fence -> camel.findAll(fence.groupValues[1]).map { it.groupValues[1] } }.toSet()
 

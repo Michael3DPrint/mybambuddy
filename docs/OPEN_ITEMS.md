@@ -10,6 +10,7 @@ The rules and the environment are in `AGENTS.md` and `docs/ENGINEERING_STANDARDS
 | OI-64 | Barcode product index and remembered barcodes | agent | high |
 | OI-65 | Filament preset for barcode spools | agent | medium |
 | OI-73 | Versioning | agent | medium |
+| OI-76 | Navigation 3 | agent | high |
 | OI-74 | Insert the spool, then load | owner | high |
 | OI-75 | Live camera reconnects | owner | medium |
 | OI-59 | Setup help: printer scan and remaining Help links | agent | medium |
@@ -67,6 +68,13 @@ The scheme, `version.properties`, the build change, the version check and the fi
 Left: the owner checks the version in the installed app.
 Done when the design is built, `./gradlew :app:check` passes, and the owner has seen the version in the installed app.
 
+## OI-76 Navigation 3
+
+Designs 58 to 61 and 63 move every screen change onto one Navigation 3 back stack.
+The keys, the reducer, the shell, the tabs, the pages, the screen transitions (design 63) and the standards are built and tested without a device.
+Not verified: every screen's look and Back on a phone, the print flow and queue job dialogs over a tab, the look of the transitions, the wide layout on a tablet, and a notification or tag opening the right page, which only a device shows.
+Done when the owner has walked every screen on a phone and a tablet and reported the result.
+
 ## OI-74 Insert the spool, then load
 
 Design 55 adds a pause after the slot is picked: the owner puts the spool in and taps Loaded, which sends the assignment unless the slot raises a warning.
@@ -107,7 +115,6 @@ Done when each is built with tests or dropped.
 Left:
 
 - Texts built from values (for example "$count printers") still live in code and need rewriting as formatted resources.
-- String routes versus navigation3, which is tied to OI-26.
 - Window insets, which need a check on a device.
 - The text policy needs a decision.
   Older screens keep plain texts in string resources, and the print flow, queue job and Setup help screens use literals.
@@ -124,7 +131,8 @@ Done when those two lists fade like the others.
 
 ## OI-26 Remove the unused dependency groups
 
-No app code imports Room (runtime, ktx and its compiler), CameraX, navigation3, Compose adaptive, kotlinx-serialization or accompanist-permissions.
+No app code imports Room (runtime, ktx and its compiler), CameraX, Compose adaptive, `adaptive-navigation3`, `lifecycle-viewmodel-navigation3` or accompanist-permissions.
+Navigation 3 and kotlinx-serialization are used by the back stack (design 58).
 Removing them cuts build time, size and one service entry in the merged manifest.
 They add no permissions.
 Remove one group per commit while online, then run `:app:check` and regenerate `gradle/verification-metadata.xml`.
