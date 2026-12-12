@@ -79,6 +79,7 @@ class PrintRulesTest {
         required: List<RequiredFilament> = listOf(need(1, "PLA")),
         chosen: Map<Int, SlotCandidate?> = mapOf(1 to slot(0, "PLA")),
         errors: Boolean = false,
+        hmsKnown: Boolean = true,
         drying: Set<Int> = emptySet(),
     ) = PrintCheckInput(
         file = file,
@@ -86,12 +87,19 @@ class PrintRulesTest {
         printerState = state,
         startRefusal = refusal,
         hasPrinterErrors = errors,
+        hmsKnown = hmsKnown,
         required = required,
         chosen = chosen,
         dryingTrays = drying,
     )
 
     private fun levels(i: PrintCheckInput) = PrintValidation.evaluate(i).map { it.level }
+
+    @Test
+    fun `errors that could not be read give a warning and a known empty list gives none`() {
+        assertEquals(listOf(FindingLevel.WARNING), levels(input(hmsKnown = false)))
+        assertEquals(emptyList<FindingLevel>(), levels(input(hmsKnown = true)))
+    }
 
     @Test
     fun `a good sliced file on an idle printer has no findings`() {

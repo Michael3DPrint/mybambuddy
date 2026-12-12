@@ -9,8 +9,11 @@ import io.github.michael3dprint.mybambuddy.domain.mapper.mapToPrintStatus
 import io.github.michael3dprint.mybambuddy.domain.mapper.mapToPrinter
 import io.github.michael3dprint.mybambuddy.domain.model.PrintStatus
 import io.github.michael3dprint.mybambuddy.domain.model.Printer
+import io.github.michael3dprint.mybambuddy.domain.policy.HmsSource
+import io.github.michael3dprint.mybambuddy.domain.policy.HmsSourceLog
 import io.github.michael3dprint.mybambuddy.domain.repo.LiveUpdates
 import io.github.michael3dprint.mybambuddy.domain.repo.PrinterRepository
+import io.github.michael3dprint.mybambuddy.util.PrintDeckLogger
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -23,6 +26,8 @@ class PrinterRepositoryImpl(
     private val settingsRepository: SettingsRepository,
     private val liveUpdates: LiveUpdates = PollingLiveUpdates(api),
 ) : PrinterRepository {
+
+    private val errorLog = HmsSourceLog()
 
     override fun getPrintersFlow(pollIntervalMs: Long): Flow<ApiResult<List<Printer>>> =
         liveUpdates.pollPrinters(pollIntervalMs).map { result ->
@@ -56,6 +61,7 @@ class PrinterRepositoryImpl(
                 val statusDto = if (statusResult is ApiResult.Success) statusResult.data else null
                 val baseUrl = settingsRepository.getServerUrlSync()
                 val printer = mapToPrinter(dto, statusDto, baseUrl)
+                logErrorSource(printer, statusDto != null)
                 ApiResult.Success(printer)
             }
             is ApiResult.Error -> printerResult
@@ -70,6 +76,12 @@ class PrinterRepositoryImpl(
         }
     }
 
+    /** Logs where a printer's errors came from when that changes (design 66): the codes and severities only, never the text. */
+    private fun logErrorSource(printer: Printer, hadStatus: Boolean) {
+        val source = if (hadStatus) HmsSource.LIVE_STATUS else HmsSource.NO_STATUS
+        errorLog.lineFor(printer.id, source, printer.hmsErrors)?.let { PrintDeckLogger.i(message = it) }
+    }
+
     private suspend fun processPrinterDtos(dtos: List<PrinterDto>): List<Printer> = coroutineScope {
         val baseUrl = settingsRepository.getServerUrlSync()
         val deferredPrinters = dtos.map { dto ->
@@ -78,7 +90,7 @@ class PrinterRepositoryImpl(
                     val statusResult = safeApiCall { api.getPrinterStatus(id) }
                     if (statusResult is ApiResult.Success) statusResult.data else null
                 }
-                mapToPrinter(dto, statusDto, baseUrl)
+                mapToPrinter(dto, statusDto, baseUrl).also { logErrorSource(it, statusDto != null) }
             }
         }
         deferredPrinters.awaitAll()

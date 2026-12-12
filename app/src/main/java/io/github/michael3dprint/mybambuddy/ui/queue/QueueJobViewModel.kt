@@ -271,6 +271,7 @@ class QueueJobViewModel(
                     printerState = printer.state,
                     startRefusal = null,
                     hasPrinterErrors = printer.hasHmsWarning,
+                    hmsKnown = printer.hmsKnown,
                     awaitingPlateClear = false,
                     required = s.plate?.filaments.orEmpty(),
                     chosen = s.chosen,

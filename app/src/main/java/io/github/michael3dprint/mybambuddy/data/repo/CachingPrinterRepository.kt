@@ -7,7 +7,10 @@ import io.github.michael3dprint.mybambuddy.domain.connectivity.ConnectivityStatu
 import io.github.michael3dprint.mybambuddy.domain.model.PrintStatus
 import io.github.michael3dprint.mybambuddy.domain.model.Printer
 import io.github.michael3dprint.mybambuddy.domain.model.SavedPrinters
+import io.github.michael3dprint.mybambuddy.domain.policy.HmsSource
+import io.github.michael3dprint.mybambuddy.domain.policy.HmsSourceLog
 import io.github.michael3dprint.mybambuddy.domain.repo.PrinterRepository
+import io.github.michael3dprint.mybambuddy.util.PrintDeckLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -30,6 +33,7 @@ class CachingPrinterRepository(
     minWriteGapMs: Long = 0L,
     clock: () -> Long = { System.currentTimeMillis() },
 ) : PrinterRepository {
+    private val errorLog = HmsSourceLog()
     private val source = CachedSource<List<Printer>, PrintersCache>(
         store,
         connectivity,
@@ -56,7 +60,10 @@ class CachingPrinterRepository(
         val saved = source.saved()?.takeIf { it.value.any { p -> p.id == printerId } }
         return if (saved != null && result is ApiResult.Error && result.isUnreachable()) {
             connectivity.markOffline(saved.savedAt)
-            ApiResult.Success(saved.value.first { it.id == printerId })
+            // A single printer's saved copy never carries errors forward as if they were live (design 66).
+            val copy = saved.value.first { it.id == printerId }
+            errorLog.lineFor(printerId, HmsSource.SAVED_COPY, emptyList())?.let { PrintDeckLogger.i(message = it) }
+            ApiResult.Success(copy.withUnknownErrors())
         } else {
             result
         }

@@ -12,6 +12,7 @@ import io.github.michael3dprint.mybambuddy.data.repo.SpoolsCache
 import io.github.michael3dprint.mybambuddy.domain.connectivity.DefaultConnectivityStatus
 import io.github.michael3dprint.mybambuddy.domain.model.HistoryItem
 import io.github.michael3dprint.mybambuddy.domain.model.HistoryStatus
+import io.github.michael3dprint.mybambuddy.domain.model.HmsStatus
 import io.github.michael3dprint.mybambuddy.domain.model.PrintStatus
 import io.github.michael3dprint.mybambuddy.domain.model.Printer
 import io.github.michael3dprint.mybambuddy.domain.model.PrinterState
@@ -87,6 +88,24 @@ class CachedSourceTest {
         assertEquals(now, saved?.savedAt)
         now += 7_200_000L
         assertEquals(null, repo.savedPrinters())
+    }
+
+    @Test
+    fun `a saved single printer carries no errors while the saved list keeps them`() = runBlocking {
+        val withError = printer.copy(
+            hasHmsWarning = true,
+            hmsCount = 1,
+            hmsMessages = listOf("Z axis"),
+            hmsErrors = listOf(HmsStatus(code = "1", description = "Z axis", severity = "1")),
+        )
+        val live = object : PrinterRepository by Printers(ApiResult.Success(listOf(withError))) {
+            override suspend fun fetchPrinter(printerId: String): ApiResult<Printer> = down
+        }
+        val repo = CachingPrinterRepository(live, storeFor("p", PrintersCache::class.java), connectivity)
+        repo.fetchPrinters()
+        val one = (repo.fetchPrinter("1") as ApiResult.Success).data
+        assertTrue(one.hmsErrors.isEmpty() && !one.hasHmsWarning && one.hmsCount == 0 && !one.hmsKnown)
+        assertEquals(1, repo.savedPrinters()?.printers?.single()?.hmsErrors?.size)
     }
 
     @Test

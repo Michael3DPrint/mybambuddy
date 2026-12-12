@@ -17,6 +17,8 @@ data class PrintCheckInput(
     val printerState: PrinterState,
     val startRefusal: String?,
     val hasPrinterErrors: Boolean,
+    /** False when the printer's errors could not be read, so "no errors" is not a finding of the check (design 66). */
+    val hmsKnown: Boolean = true,
     val awaitingPlateClear: Boolean = false,
     val required: List<RequiredFilament>,
     val chosen: Map<Int, SlotCandidate?>,
@@ -108,5 +110,6 @@ object PrintValidation {
                 )
         }
         if (input.hasPrinterErrors) out += Finding(FindingLevel.WARNING, "The printer reports active errors.")
+        if (!input.hmsKnown) out += Finding(FindingLevel.WARNING, "The printer's errors could not be read.")
     }
 }

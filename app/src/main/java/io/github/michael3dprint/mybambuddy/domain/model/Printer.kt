@@ -18,6 +18,8 @@ data class Printer(
     val hmsCount: Int = 0,
     val hmsMessages: List<String> = emptyList(),
     val hmsErrors: List<HmsStatus> = emptyList(),
+    /** False when the errors above could not be read: a saved copy carries none, and none does not mean the printer has none (design 66). */
+    val hmsKnown: Boolean = true,
     val snapshotUrl: String = "",
     val printName: String? = null,
     val temperatures: Temperatures = Temperatures(),
@@ -26,6 +28,10 @@ data class Printer(
     val chamberLight: Boolean = false,
     val capabilities: PrinterCapabilities = PrinterCapabilities.UNKNOWN,
 ) {
+    /** This printer as a saved copy shows it: its errors are dropped and marked unknown (design 66). */
+    fun withUnknownErrors(): Printer =
+        copy(hasHmsWarning = false, hmsCount = 0, hmsMessages = emptyList(), hmsErrors = emptyList(), hmsKnown = false)
+
     val nozzleTemp: Float? get() = temperatures.nozzle
     val bedTemp: Float? get() = temperatures.bed
     val chamberTemp: Float? get() = temperatures.chamber

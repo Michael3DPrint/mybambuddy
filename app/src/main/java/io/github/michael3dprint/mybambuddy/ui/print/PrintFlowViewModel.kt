@@ -327,6 +327,7 @@ class PrintFlowViewModel(
                     printerState = printer.state,
                     startRefusal = startRefusal,
                     hasPrinterErrors = printer.hasHmsWarning,
+                    hmsKnown = printer.hmsKnown,
                     awaitingPlateClear = printer.awaitingPlateClear,
                     required = s.plate?.filaments.orEmpty(),
                     chosen = s.chosen,

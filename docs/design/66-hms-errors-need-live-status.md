@@ -1,83 +1,86 @@
-# 66: HMS errors come only from the live status
+# 66: A saved printer copy carries no errors, and the error source is logged
 
-A printer's error list is taken from its live status read and from nothing else.
-When the status read fails, the errors are unknown, which is shown as no error badge and raises no alert, and the last known errors are kept for the next check.
+When the printer detail screen has to fall back to the saved copy of a printer, the copy's error list is dropped and the errors count as unknown.
+The print checks warn when the errors are unknown, and one log line per change says where a printer's errors came from.
 The open item is OI-79.
 
 ## Why
 
-The owner sees an alert for a Z error that the printer and Bambuddy do not show, and Clear HMS does not remove it.
-In `mapToPrinter` the live status wins only when its read succeeded.
-When it fails, for example on a timeout, the mapper falls back to the error lists on the printer record: `hms_errors`, then `hms_status`, then the status object nested in the record.
-`processPrinterDtos` logs a failed status read but returns the printer as if nothing failed, so the list and the background check see the record's list as if it were live.
-The background check alerts on any code that was not in its last memory, so a list that flips between the record's older errors and the live empty list raises an alert each time the old one comes back.
-The printer list is also saved with its errors and served for up to an hour while the server is unreachable (`CacheAges`).
+The owner sees an alert for a Z axis error that the printer and Bambuddy do not show, and Clear HMS does not remove it.
+The words "Z axis" appear nowhere in the app, so the text is the description the server sends with the error.
 
-Not verified: that the owner's server keeps an older error list on the printer record.
-That needs a read of the printer record and its status with the owner's key, which only the phone holds.
-If an alert still appears after this change, the live status itself lists the error and the cause is on the server.
+What the code shows:
+
+- `CachingPrinterRepository.fetchPrinter` returns the saved printer, errors included, as a successful read whenever the live read is unreachable.
+  The detail screen cannot tell it from a live answer.
+- The saved list is refreshed only by the Printers list poll, and the saved copy may be an hour old (`CacheAges`).
+- Timeouts are frequent on the owner's phone (design 64), so the fallback is reached often.
+
+Not verified:
+
+- That the owner's phone reaches this fallback when the alert returns.
+- Whether the detail screen's poll stops the list poll, which would let the saved copy age.
+- What the server lists.
+  The recorded printers-list reply has no error list, so the printer record is probably not the source.
+  Whether Bambuddy's own screen hides entries its API still returns is unknown.
+
+The log line is there so one run on the phone names the code, the severity and the source.
 
 ## Decisions
 
-- `mapToPrinter` no longer reads any of the record's three error lists.
-  With no live status the printer gets no errors and `hmsKnown = false`.
-- `Printer` gains `hmsKnown`, true by default so saved lists written before this change still read.
-- A printer with `hmsKnown = false` shows no error badge and no "unknown" badge, because the status strip and the offline banner already say the data is not live.
-- The print checks must not read "no errors" as "checked": `PrintValidation` gets `hmsKnown` in its input and adds the warning "The printer's errors could not be read" when it is false.
-  Both the print flow and the queue job screen build that input from `hasHmsWarning` today, and both are changed.
-- The background check skips the error comparison for a printer with `hmsKnown = false` and keeps that printer's remembered codes, so a failed read neither raises nor clears an alert.
-- The saved list keeps only what was live when it was saved; a printer saved with `hmsKnown = false` is shown without errors.
-- One log line per poll names which source gave the errors (live status or none), with no codes and no address, so a device run shows how often the status read fails.
-- Rejected: keeping the record's list as a fallback, because it is how an older error comes back.
-- Not covered: `mapToPrinter` also takes the printer's state, progress and temperatures from the record when the status read fails, so the print finished and print failed alerts can flap the same way.
-  The owner decides whether the same rule applies to them; it is a separate change.
-- Rejected: an "errors unknown" badge, because it would show on every failed read and add noise to the screen.
-- Accepted cost: a real error disappears from that printer's card while its status read fails, and returns with the next good read.
-  The status strip and the offline banner say the data is not live, and the alert is not raised or cleared by the gap.
+- A saved copy served for one printer has its error list emptied, `hasHmsWarning` false, and `hmsKnown = false`.
+  `Printer` gains `hmsKnown`, true by default so older saved files still read.
+- The saved list on the Printers tab keeps its errors, because it is labeled as saved (design 64) and the banner says so.
+- The print checks must not read "no errors" as "checked": `PrintCheckInput` gets `hmsKnown` and adds the warning "The printer's errors could not be read" when it is false.
+  The print flow and the queue job screen both build that input and both pass it.
+- A log line says where a printer's errors came from, with the code and severity of each, and never the description text.
+  It is written when the source or the codes change for a printer, not on every poll.
+  The sources are the live status, no status (the read failed), and a saved copy.
+- Rejected: dropping the record's error fallback in `mapToPrinter`.
+  The recorded printers-list reply has no error list, so it probably supplies nothing; it is reconsidered if the log line shows the source "no status" with errors.
+- Rejected: an "errors unknown" badge, because it would show on every failed read.
+- Not covered: `mapToPrinter` also takes the printer's state, progress and temperatures from the record when the status read fails.
+  Whether the same rule applies to them is the owner's decision and a separate change.
 
 ## Design
 
-Facts shown: none; this change removes a source of errors and adds no text.
+Facts shown: none; this change removes errors from a saved copy and adds no text on a screen.
 
 ```mermaid
 flowchart TD
-  poll["poll: read the printer list"] --> each["for each printer: read its status"]
-  each -- "status read ok" --> live["errors = the status list, may be empty; hmsKnown = true"]
-  each -- "status read failed" --> none["errors = empty; hmsKnown = false"]
-  live --> screen["badge and detail card from the errors"]
-  none --> screen
-  live --> check["background check compares codes with its memory"]
-  none --> skip["background check keeps the remembered codes for this printer"]
-  check --> alert{"new code?"}
-  alert -- yes --> notify["Printer error alert"]
-  alert -- no --> quiet["nothing"]
+  read["detail screen reads the printer"] --> live{"live read answered?"}
+  live -- yes --> mapped["errors from the live status; source logged"]
+  live -- "no: unreachable" --> saved{"saved copy within its age limit?"}
+  saved -- yes --> strip["saved copy with errors emptied and hmsKnown = false; source logged as saved"]
+  saved -- no --> err["the usual error"]
+  mapped --> screen["error card when there are errors"]
+  strip --> screen2["no error card; the banner says the data is saved"]
+  strip --> check["print checks: warning that errors could not be read"]
 ```
 
 ```mermaid
 flowchart LR
-  api["PrinterApi: getPrinters, getPrinterStatus"] --> impl[PrinterRepositoryImpl]
-  impl --> mapper["mapToPrinter"]
-  mapper --> cache[CachingPrinterRepository]
-  cache --> vm[PrintersViewModel]
-  impl --> runner[AlertRunner]
-  runner --> rules[AlertRules]
+  vm[PrinterDetailViewModel] --> cache[CachingPrinterRepository]
+  cache --> live[PrinterRepositoryImpl]
+  live --> log["HmsSourceLog"]
+  cache --> log
+  flow[PrintFlowViewModel] --> checks[PrintValidation]
+  queue[QueueJobViewModel] --> checks
 ```
 
 ## Behavior
 
-- A status read that succeeds with an empty list means no errors, as today.
-- The detail screen reads the printer record and its status; with no status it shows no errors, the same rule.
-- `hmsKnown` is part of the saved list file; a file without it reads as true, because the app's JSON reader fills a missing field from its default.
-- `PrinterObservation` carries `hmsKnown` from the printer to `AlertRules`, which is where the remembered codes are kept.
-- The detail screen and its pane show the error card only when `hasHmsWarning` is true, so an unknown list shows no card there either.
+- A live answer is unchanged.
+- The Printers list still serves its saved list with errors while the strip or the offline banner is up.
 - Previews and tests that build a `Printer` keep compiling because `hmsKnown` has a default.
+- The saved list file is read as before; a file without `hmsKnown` reads as true.
 
 ## Tests
 
-- `PrinterMapperTest` gains cases: no status gives no errors and `hmsKnown = false` even when the record lists errors, and a status with an empty list gives no errors and `hmsKnown = true`.
-- `PrintValidation` tests gain a case: an unknown error list gives the "could not be read" warning and a known empty one gives none.
-- `AlertsTest` gains cases: a printer with `hmsKnown = false` keeps its remembered codes and raises nothing, and the old code returning after a failed read raises no alert.
-- Not verified: the alert on a device.
-  The owner's check is to leave the app running through a poor connection and see whether the Z alert returns.
+- `CachedSourceTest` gains cases: a saved single-printer copy has no errors and `hmsKnown = false`, and the list copy keeps its errors.
+- `PrintRulesTest` gains cases: unknown errors give the "could not be read" warning, and a known empty list gives none.
+- `HmsSourceLogTest` checks that the line names the source, the code and the severity, never the description, and that an unchanged printer gives no second line.
+- Only a device shows the alert.
+  The owner's check is to run the app through a poor connection and read the log line when the Z alert returns.
 - Live check: not run.
-  Two reads of the owner's server would show whether the printer record keeps an older list than the status; the app sends nothing new.
+  The app sends nothing new; the log line is what names the source on the owner's phone.

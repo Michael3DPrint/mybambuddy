@@ -109,7 +109,8 @@ class OfflineCacheTest {
         assertEquals(listOf(printer), result.data)
         assertTrue(connectivity.state.value.isOffline)
         assertEquals(1_000_000L, connectivity.state.value.dataFrom)
-        assertEquals(printer, (repo.fetchPrinter("1") as ApiResult.Success).data)
+        // One printer's saved copy never carries errors forward as live (design 66).
+        assertEquals(printer.withUnknownErrors(), (repo.fetchPrinter("1") as ApiResult.Success).data)
     }
 
     @Test

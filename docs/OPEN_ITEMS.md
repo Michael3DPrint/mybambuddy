@@ -85,12 +85,13 @@ The freshness rule is unit-tested; the card itself is not.
 Not verified: the behavior on a phone, the retry on a real failed fetch, and how the owner's server answers while the camera is busy.
 Done when the owner has opened the tab and seen new photos without pulling to refresh.
 
-## OI-79 HMS errors only from the live status
+## OI-79 Z error alert keeps returning
 
-Design 66 is written and not built, and it is on hold.
-Its cause is not confirmed: the recorded printers-list reply has no error list, so the fallback it removes may never supply an error on the owner's server.
-Left: the owner's evidence (where the Z alert shows, its wording, and the status reply of that printer), then either build the design or write a new one for the real cause.
-Not verified: where the Z alert comes from.
+Design 66 is built: a saved copy of one printer carries no errors and counts as unknown, the print checks warn when errors could not be read, and a log line names where each printer's errors came from.
+Its unit tests pass without a device.
+The cause of the alert is not found.
+Left: the owner runs the app and reads the log line when the alert returns (the code, the severity and the source), or reads the code on the expanded error card; then the real cause is fixed.
+Not verified: that the saved copy is how the alert returns, whether the server's own status lists the error, and whether Bambuddy's screen hides entries its API returns.
 Done when the cause is known and the Z alert no longer returns after the owner has run the app through a poor connection.
 
 ## OI-76 Navigation 3
