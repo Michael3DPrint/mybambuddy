@@ -21,6 +21,8 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import io.github.michael3dprint.mybambuddy.R
 import io.github.michael3dprint.mybambuddy.util.SnapshotCache
+import io.github.michael3dprint.mybambuddy.util.SnapshotFreshness
+import kotlinx.coroutines.delay
 
 /**
  * Shows the newest image from [url]. The previous image stays on screen until the new one has
@@ -31,6 +33,8 @@ import io.github.michael3dprint.mybambuddy.util.SnapshotCache
  * - [refreshKey]: change it to fetch the SAME url again.
  * - [skipInitialFetchIfCached]: when true, opening the screen does NOT fetch if a stored image exists
  *   (only a later change of [refreshKey] fetches).
+ * - [freshAfter]: the first fetch is skipped only when the image under [cacheKey] was fetched at or after this time (design 65).
+ * A failed fetch is repeated once after a pause; a second failure keeps the image on screen.
  */
 @Composable
 fun RefreshingImage(
@@ -41,6 +45,7 @@ fun RefreshingImage(
     cacheKey: String? = null,
     refreshKey: Any? = null,
     skipInitialFetchIfCached: Boolean = false,
+    freshAfter: Long? = null,
     contentScale: ContentScale = ContentScale.Crop,
     placeholder: Painter = painterResource(R.drawable.placeholder),
 ) {
@@ -56,6 +61,13 @@ fun RefreshingImage(
             shown = SnapshotCache.loadFromDisk(cacheKey)
         }
         if (isFirst && skipInitialFetchIfCached && shown != null) return@LaunchedEffect
+        if (isFirst &&
+            freshAfter != null &&
+            cacheKey != null &&
+            !SnapshotFreshness.needsFetch(SnapshotCache.fetchedAt(cacheKey), freshAfter)
+        ) {
+            return@LaunchedEffect
+        }
 
         val request = ImageRequest.Builder(context)
             .data(url)
@@ -64,7 +76,11 @@ fun RefreshingImage(
             .diskCachePolicy(CachePolicy.DISABLED)
             .allowHardware(false)
             .build()
-        val result = loader.execute(request)
+        var result = loader.execute(request)
+        if (result !is SuccessResult) {
+            delay(SnapshotFreshness.RETRY_DELAY_MS)
+            result = loader.execute(request)
+        }
         if (result is SuccessResult) {
             val bitmap = result.drawable.toBitmap()
             shown = bitmap.asImageBitmap()

@@ -74,8 +74,14 @@ fun PrintersScreen(
     val maintenanceBadges by viewModel.maintenanceBadges.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    // The time the tab came to the foreground: every card fetches one new photo for it, and again after each return (design 65).
+    var openedAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
     LaunchedEffect(lifecycleOwner) {
+        var firstStart = true
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            if (!firstStart) openedAt = System.currentTimeMillis()
+            firstStart = false
             viewModel.startPolling()
             try {
                 kotlinx.coroutines.awaitCancellation()
@@ -90,7 +96,8 @@ fun PrintersScreen(
     PrintersScreenContent(
         uiState = uiState,
         imageLoader = imageLoader,
-        snapshotTick = snapshotTick,
+        snapshotTick = maxOf(snapshotTick, openedAt),
+        photoFreshAfter = openedAt,
         maintenanceBadges = maintenanceBadges,
         onRefresh = {
             snapshotTick = System.currentTimeMillis()
@@ -109,6 +116,7 @@ fun PrintersScreenContent(
     uiState: PrintersUiState,
     imageLoader: ImageLoader? = null,
     snapshotTick: Long = 0L,
+    photoFreshAfter: Long? = null,
     maintenanceBadges: Map<String, String> = emptyMap(),
     onRefresh: () -> Unit = {},
     onPrinterClick: (String) -> Unit = {},
@@ -209,6 +217,7 @@ fun PrintersScreenContent(
                                         printer = printer,
                                         imageLoader = imageLoader,
                                         snapshotTick = snapshotTick,
+                                        photoFreshAfter = photoFreshAfter,
                                         maintenanceBadge = maintenanceBadges[printer.id],
                                         // Derived from the status already polled, so it costs no extra request.
                                         readiness = uiState.readiness.firstOrNull { it.printerId == printer.id },

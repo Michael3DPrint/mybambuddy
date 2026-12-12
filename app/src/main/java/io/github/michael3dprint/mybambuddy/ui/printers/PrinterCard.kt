@@ -66,6 +66,8 @@ fun PrinterCard(
     imageLoader: ImageLoader? = null,
     /** Thumbnails are fetched once, and again only when this value changes (pull-to-refresh). */
     snapshotTick: Long = 0L,
+    /** The time the tab came to the foreground: a photo fetched since then is not fetched again when the card appears (design 65). */
+    photoFreshAfter: Long? = null,
     /** e.g. "2 due"; null when no upkeep is due. */
     maintenanceBadge: String? = null,
     /** This printer's Developer LAN mode state, shown as one line; null shows no line. */
@@ -137,7 +139,8 @@ fun PrinterCard(
                         url = printer.snapshotUrl,
                         cacheKey = printer.id,
                         refreshKey = snapshotTick,
-                        skipInitialFetchIfCached = true,
+                        freshAfter = photoFreshAfter,
+                        skipInitialFetchIfCached = photoFreshAfter == null,
                         imageLoader = imageLoader,
                         contentDescription = "Camera snapshot for ${printer.name}",
                         contentScale = ContentScale.Crop,

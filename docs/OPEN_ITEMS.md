@@ -11,6 +11,8 @@ The rules and the environment are in `AGENTS.md` and `docs/ENGINEERING_STANDARDS
 | OI-65 | Filament preset for barcode spools | agent | medium |
 | OI-73 | Versioning | agent | medium |
 | OI-77 | Cold-start resilience | agent | high |
+| OI-78 | Printer card photos refresh on open | agent | medium |
+| OI-79 | HMS errors only from the live status | agent | high |
 | OI-76 | Navigation 3 | agent | high |
 | OI-74 | Insert the spool, then load | owner | high |
 | OI-75 | Live camera reconnects | owner | medium |
@@ -75,6 +77,21 @@ Design 64 is built: the shorter connect limit for reads, the repeat of reads tha
 Its unit tests pass without a device.
 Not verified: that the tunnel wake is the cause of the owner's timeouts and "Not connected" messages, and how the strip, the banner wording and the grace look on a phone.
 Done when the owner has opened the app after a pause, read the logged first-answer time, and reported whether the timeouts are gone.
+
+## OI-78 Printer card photos refresh on open
+
+Design 65 is built: each card fetches one new photo when the Printers tab opens or returns, and repeats a failed fetch once.
+The freshness rule is unit-tested; the card itself is not.
+Not verified: the behavior on a phone, the retry on a real failed fetch, and how the owner's server answers while the camera is busy.
+Done when the owner has opened the tab and seen new photos without pulling to refresh.
+
+## OI-79 HMS errors only from the live status
+
+Design 66 is written and not built, and it is on hold.
+Its cause is not confirmed: the recorded printers-list reply has no error list, so the fallback it removes may never supply an error on the owner's server.
+Left: the owner's evidence (where the Z alert shows, its wording, and the status reply of that printer), then either build the design or write a new one for the real cause.
+Not verified: where the Z alert comes from.
+Done when the cause is known and the Z alert no longer returns after the owner has run the app through a poor connection.
 
 ## OI-76 Navigation 3
 
