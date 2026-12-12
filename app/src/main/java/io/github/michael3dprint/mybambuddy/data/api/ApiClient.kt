@@ -9,6 +9,7 @@ import io.github.michael3dprint.mybambuddy.data.net.SentMarkerInterceptor
 import io.github.michael3dprint.mybambuddy.data.prefs.SettingsRepository
 import io.github.michael3dprint.mybambuddy.util.PrintDeckLogger
 import java.util.concurrent.TimeUnit
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -26,6 +27,9 @@ object ApiClient {
         .add(ArchivesResponseDtoAdapter())
         .add(KotlinJsonAdapterFactory())
         .build()
+
+    /** How long the client keeps an idle connection; below the 5 s after which Bambuddy's server closes it. */
+    const val IDLE_CONNECTION_SECONDS = 3L
 
     /** The shared HTTP client; it reads the server address and API key from the settings on every request. */
     fun createOkHttpClient(settingsRepository: SettingsRepository): OkHttpClient = createOkHttpClient(
@@ -54,6 +58,10 @@ object ApiClient {
             .addInterceptor(ReadRetryInterceptor())
             // Marks a request once it reaches the network, so a failure before that is known to be a connect failure (design 64).
             .addNetworkInterceptor(SentMarkerInterceptor())
+            // Bambuddy's server closes a connection idle for 5 s; keeping ours for less means a reused connection is never one the server closed (design 67).
+            .connectionPool(
+                ConnectionPool(maxIdleConnections = 5, keepAliveDuration = IDLE_CONNECTION_SECONDS, timeUnit = TimeUnit.SECONDS),
+            )
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(10, TimeUnit.SECONDS)
             .writeTimeout(10, TimeUnit.SECONDS)

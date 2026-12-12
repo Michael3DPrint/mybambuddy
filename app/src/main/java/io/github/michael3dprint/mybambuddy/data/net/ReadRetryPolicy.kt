@@ -5,6 +5,9 @@ object ReadRetryPolicy {
     /** The most repeats after the first try. */
     const val MAX_REPEATS = 2
 
+    /** The most immediate repeats of a read that was dropped after it was sent (a connection the server had closed). */
+    const val MAX_DROPPED_REPEATS = 2
+
     /** The connect limit for a read, in milliseconds; a request that is not a read keeps the client's own limit. */
     const val READ_CONNECT_MS = 5_000
 

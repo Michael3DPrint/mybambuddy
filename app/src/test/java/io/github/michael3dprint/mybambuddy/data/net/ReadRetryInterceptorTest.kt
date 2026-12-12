@@ -90,11 +90,19 @@ class ReadRetryInterceptorTest {
     }
 
     @Test
-    fun `a read that is dropped after it was sent is repeated once and not after a pause`() {
-        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
-        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+    fun `a read that is dropped three times after it was sent fails after three tries and no pause`() {
+        repeat(3) { server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)) }
         assertTrue(runCatching { client.newCall(Request.Builder().url(server.url("/x")).build()).execute() }.isFailure)
-        assertEquals(2, server.requestCount)
+        assertEquals(3, server.requestCount)
         assertTrue(pauses.isEmpty())
+    }
+
+    @Test
+    fun `a read dropped twice after it was sent is repeated twice and then succeeds`() {
+        repeat(2) { server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)) }
+        server.enqueue(MockResponse().setBody("ok"))
+        val response = client.newCall(Request.Builder().url(server.url("/x")).build()).execute()
+        assertEquals("ok", response.body.string())
+        assertEquals(3, server.requestCount)
     }
 }

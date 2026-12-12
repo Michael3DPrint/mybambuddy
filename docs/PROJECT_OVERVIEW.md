@@ -196,6 +196,7 @@ Reading order for a newcomer: `README.md`, this file, `docs/ENGINEERING_STANDARD
 | `docs/design/64-cold-start-resilience.md` | Retrying unsent reads, showing the saved printer list first, and a startup grace before offline |
 | `docs/design/65-printer-card-photo-refresh.md` | New card photos when the Printers tab opens |
 | `docs/design/66-hms-errors-need-live-status.md` | Printer errors only from the live status |
+| `docs/design/67-idle-connections.md` | Closing idle connections before the server does |
 | `docs/design/filament-ams-drying-nfc-barcode.md` | Filament tab: spools, AMS, drying, NFC tags and barcode |
 
 ## Glossary

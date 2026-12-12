@@ -39,6 +39,15 @@ class ClientWiringTest {
     }
 
     @Test
+    fun `the shared client closes an idle connection before the server's five seconds`() {
+        server.enqueue(MockResponse().setBody("ok"))
+        client.newCall(Request.Builder().url(server.url("/api/v1/x")).build()).execute().use { it.body.string() }
+        assertEquals(1, client.connectionPool.connectionCount())
+        Thread.sleep(3_600)
+        assertEquals(0, client.connectionPool.connectionCount())
+    }
+
+    @Test
     fun `the client's own connect limit stays 10 seconds so a write keeps it`() {
         assertEquals(10_000, client.connectTimeoutMillis)
     }

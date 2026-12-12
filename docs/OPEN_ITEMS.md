@@ -75,8 +75,9 @@ Done when the design is built, `./gradlew :app:check` passes, and the owner has 
 
 Design 64 is built: the shorter connect limit for reads, the repeat of reads that fail before they are sent, the saved printer list with its strip, the start-up grace wording on the offline banner, and the first-answer log line.
 Its unit tests pass without a device.
-Not verified: that the tunnel wake is the cause of the owner's timeouts and "Not connected" messages, and how the strip, the banner wording and the grace look on a phone.
-Done when the owner has opened the app after a pause, read the logged first-answer time, and reported whether the timeouts are gone.
+A phone log showed the constant errors come from connections the server closes after 5 s idle, not from the cold path (design 67 closes idle connections after 3 s and repeats a dropped read twice).
+Not verified: how the strip, the banner wording and the grace look on a phone, and that the errors are gone over a longer run.
+Done when the owner has used the app for a while and reported whether the errors and timeouts are gone.
 
 ## OI-78 Printer card photos refresh on open
 
@@ -89,9 +90,10 @@ Done when the owner has opened the tab and seen new photos without pulling to re
 
 Design 66 is built: a saved copy of one printer carries no errors and counts as unknown, the print checks warn when errors could not be read, and a log line names where each printer's errors came from.
 Its unit tests pass without a device.
-The cause of the alert is not found.
-Left: the owner runs the app and reads the log line when the alert returns (the code, the severity and the source), or reads the code on the expanded error card; then the real cause is fixed.
-Not verified: that the saved copy is how the alert returns, whether the server's own status lists the error, and whether Bambuddy's screen hides entries its API returns.
+The likely cause: the printer detail polls only that printer, so the saved list freezes, and each dropped connection (design 67) showed that frozen copy with its old error.
+The live status read in the phone log lists no errors.
+Not verified: that this is where the owner's Z alert came from, since no alert showed during the log run.
+Left: the owner uses the app for a while and reports whether the alert returns; the log line names its source if it does.
 Done when the cause is known and the Z alert no longer returns after the owner has run the app through a poor connection.
 
 ## OI-76 Navigation 3

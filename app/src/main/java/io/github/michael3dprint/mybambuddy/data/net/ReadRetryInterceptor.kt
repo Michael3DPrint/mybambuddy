@@ -12,7 +12,7 @@ import okhttp3.Response
  *
  * - A read that failed before it was sent (the connection could not be made, including a connect timeout) is repeated up to
  *   [ReadRetryPolicy.MAX_REPEATS] times after short pauses. A read gets the shorter connect limit [ReadRetryPolicy.READ_CONNECT_MS].
- * - A read that failed after it was sent is repeated once at once if the connection was dropped (a keep-alive the server had closed),
+ * - A read that failed after it was sent is repeated up to [ReadRetryPolicy.MAX_DROPPED_REPEATS] times at once if the connection was dropped (a keep-alive the server had closed),
  *   and never after a timeout, because the server may be slow and a repeat doubles the wait.
  *
  * It needs [SentMarkerInterceptor] on the same client as a network interceptor, and sits closest to the network among the application
@@ -23,7 +23,7 @@ class ReadRetryInterceptor(private val pause: (Long) -> Unit = { Thread.sleep(it
         val original = chain.request()
         if (!ReadRetryPolicy.isRead(original.method)) return chain.proceed(original)
         var repeats = 0
-        var droppedRepeatUsed = false
+        var droppedRepeats = 0
         while (true) {
             val marker = SentMarker()
             val request = original.newBuilder().tag(SentMarker::class.java, marker).build()
@@ -32,8 +32,8 @@ class ReadRetryInterceptor(private val pause: (Long) -> Unit = { Thread.sleep(it
             } catch (e: IOException) {
                 if (chain.call().isCanceled()) throw e
                 if (marker.reached) {
-                    if (e is InterruptedIOException || droppedRepeatUsed) throw e
-                    droppedRepeatUsed = true
+                    if (e is InterruptedIOException || droppedRepeats >= ReadRetryPolicy.MAX_DROPPED_REPEATS) throw e
+                    droppedRepeats++
                 } else {
                     val wait = ReadRetryPolicy.pauseBeforeRepeat(repeats) ?: throw e
                     repeats++

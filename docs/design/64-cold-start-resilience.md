@@ -26,7 +26,7 @@ No source describes this exact cold path, and the shorter connect limit is reaso
   The worst case is three tries of 5 s plus the two pauses, 18 s, inside the 30 s call limit.
 - "Before it was sent" is known without guessing from error text: a network interceptor marks the request when a connection exists (`SentMarkerInterceptor` and `SentMarker`), and a failure with no mark is a connect failure.
   A read timeout after sending is not repeated, because the server may be slow and a repeat doubles the wait.
-  A dropped keep-alive connection is still repeated once at once, as today.
+  A dropped keep-alive connection is still repeated at once; design 67 raises that from once to twice.
 - A write is never repeated, whatever failed (rule: a single attempt for anything that can hurt).
 - The camera client is built from the shared client and is taken out of this retry.
   Its stream already reconnects (design 56), its photos get their own single retry (design 65), and a retry here would stack on those with no whole-call limit on the camera client, which turns that limit off.
