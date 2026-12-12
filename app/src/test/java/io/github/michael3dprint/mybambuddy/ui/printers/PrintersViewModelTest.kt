@@ -2,15 +2,19 @@ package io.github.michael3dprint.mybambuddy.ui.printers
 
 import io.github.michael3dprint.mybambuddy.data.api.ApiErrorType
 import io.github.michael3dprint.mybambuddy.data.api.ApiResult
+import io.github.michael3dprint.mybambuddy.domain.connectivity.DefaultConnectivityStatus
 import io.github.michael3dprint.mybambuddy.domain.model.ErrorKind
 import io.github.michael3dprint.mybambuddy.domain.model.PrintStatus
 import io.github.michael3dprint.mybambuddy.domain.model.Printer
 import io.github.michael3dprint.mybambuddy.domain.model.PrinterState
+import io.github.michael3dprint.mybambuddy.domain.model.SavedPrinters
 import io.github.michael3dprint.mybambuddy.domain.repo.PrinterRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -18,6 +22,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -231,7 +236,83 @@ class PrintersViewModelTest {
         assertEquals(5_000L, fakeRepository.requestedPollMs)
     }
 
+    private val sample = Printer(id = "p1", name = "X2D", model = "X2D", state = PrinterState.IDLE)
+
+    @Test
+    fun `a saved list shows at once with its save time while nothing live has arrived`() = runTest {
+        fakeRepository.saved = SavedPrinters(listOf(sample), savedAt = 1_234L)
+        fakeRepository.printersFlow = emptyFlow()
+        viewModel = PrintersViewModel(fakeRepository)
+        viewModel.startPolling()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val state = viewModel.uiState.value as PrintersUiState.Success
+        assertEquals(1_234L, state.savedAt)
+        assertEquals(listOf(sample), state.printers)
+    }
+
+    @Test
+    fun `no saved list keeps the skeleton`() = runTest {
+        fakeRepository.printersFlow = emptyFlow()
+        viewModel = PrintersViewModel(fakeRepository)
+        viewModel.startPolling()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(PrintersUiState.Loading, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `an empty saved list is not shown as no printers`() = runTest {
+        fakeRepository.saved = SavedPrinters(emptyList(), savedAt = 1L)
+        fakeRepository.printersFlow = emptyFlow()
+        viewModel = PrintersViewModel(fakeRepository)
+        viewModel.startPolling()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(PrintersUiState.Loading, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `the first live answer replaces the saved list and removes the strip`() = runTest {
+        val connectivity = DefaultConnectivityStatus()
+        fakeRepository.saved = SavedPrinters(listOf(sample), savedAt = 1L)
+        fakeRepository.printersFlow = flow {
+            delay(100)
+            connectivity.markOnline()
+            emit(ApiResult.Success(listOf(sample.copy(state = PrinterState.PRINTING))))
+        }
+        viewModel = PrintersViewModel(fakeRepository, connectivity = connectivity)
+        viewModel.startPolling()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val state = viewModel.uiState.value as PrintersUiState.Success
+        assertNull(state.savedAt)
+        assertEquals(PrinterState.PRINTING, state.printers.single().state)
+    }
+
+    @Test
+    fun `a saved copy served after a failed read keeps the strip`() = runTest {
+        val connectivity = DefaultConnectivityStatus(failuresBeforeOffline = 2)
+        fakeRepository.saved = SavedPrinters(listOf(sample), savedAt = 7L)
+        fakeRepository.printersFlow = flowOf(ApiResult.Success(listOf(sample)))
+        viewModel = PrintersViewModel(fakeRepository, connectivity = connectivity)
+        viewModel.startPolling()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(7L, (viewModel.uiState.value as PrintersUiState.Success).savedAt)
+    }
+
+    @Test
+    fun `a failed live read keeps the saved list on screen`() = runTest {
+        fakeRepository.saved = SavedPrinters(listOf(sample), savedAt = 7L)
+        fakeRepository.printersFlow = flowOf(ApiResult.Error(message = "down", errorType = ApiErrorType.NETWORK_ERROR))
+        viewModel = PrintersViewModel(fakeRepository)
+        viewModel.startPolling()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val state = viewModel.uiState.value as PrintersUiState.Success
+        assertEquals(listOf(sample), state.printers)
+    }
+
     private class FakePrinterRepository : PrinterRepository {
+        var saved: SavedPrinters? = null
+
+        override suspend fun savedPrinters(): SavedPrinters? = saved
+
         var requestedPollMs: Long? = null
         var printersFlow: Flow<ApiResult<List<Printer>>> = flowOf(ApiResult.Success(emptyList()))
         var fetchPrintersResult: ApiResult<List<Printer>> = ApiResult.Success(emptyList())

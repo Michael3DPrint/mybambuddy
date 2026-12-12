@@ -10,6 +10,7 @@ The rules and the environment are in `AGENTS.md` and `docs/ENGINEERING_STANDARDS
 | OI-64 | Barcode product index and remembered barcodes | agent | high |
 | OI-65 | Filament preset for barcode spools | agent | medium |
 | OI-73 | Versioning | agent | medium |
+| OI-77 | Cold-start resilience | agent | high |
 | OI-76 | Navigation 3 | agent | high |
 | OI-74 | Insert the spool, then load | owner | high |
 | OI-75 | Live camera reconnects | owner | medium |
@@ -67,6 +68,13 @@ Design 54 sets the scheme, the one place the number lives, the release steps and
 The scheme, `version.properties`, the build change, the version check and the first changelog section are built.
 Left: the owner checks the version in the installed app.
 Done when the design is built, `./gradlew :app:check` passes, and the owner has seen the version in the installed app.
+
+## OI-77 Cold-start resilience
+
+Design 64 is built: the shorter connect limit for reads, the repeat of reads that fail before they are sent, the saved printer list with its strip, the start-up grace wording on the offline banner, and the first-answer log line.
+Its unit tests pass without a device.
+Not verified: that the tunnel wake is the cause of the owner's timeouts and "Not connected" messages, and how the strip, the banner wording and the grace look on a phone.
+Done when the owner has opened the app after a pause, read the logged first-answer time, and reported whether the timeouts are gone.
 
 ## OI-76 Navigation 3
 

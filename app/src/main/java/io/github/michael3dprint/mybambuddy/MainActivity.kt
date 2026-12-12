@@ -67,6 +67,11 @@ class MainActivity : ComponentActivity() {
     private fun linkFrom(intent: android.content.Intent?): DeepLink? =
         intent?.let { DeepLinks.parse(it.getIntExtra(DeepLinks.EXTRA_PRINTER_ID, -1), it.getIntExtra(DeepLinks.EXTRA_SPOOL_ID, -1)) }
 
+    override fun onStart() {
+        super.onStart()
+        (application as PrintDeckApp).container.connectivity.beginGrace()
+    }
+
     override fun onResume() {
         super.onResume()
         (application as PrintDeckApp).container.nfcGateway.attach(this)
@@ -102,7 +107,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val printersViewModel: PrintersViewModel by viewModels {
-            PrintersViewModel.Factory(printerRepository, pollIntervalMs, container.maintenance)
+            PrintersViewModel.Factory(printerRepository, pollIntervalMs, container.maintenance, container.connectivity)
         }
 
         val filamentViewModel: FilamentViewModel by viewModels {

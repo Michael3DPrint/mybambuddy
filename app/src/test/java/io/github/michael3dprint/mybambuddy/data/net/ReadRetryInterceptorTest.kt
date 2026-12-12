@@ -16,6 +16,7 @@ import org.junit.Test
 class ReadRetryInterceptorTest {
     private lateinit var server: MockWebServer
     private lateinit var client: OkHttpClient
+    private val pauses = mutableListOf<Long>()
 
     @Before
     fun setUp() {
@@ -23,7 +24,8 @@ class ReadRetryInterceptorTest {
         client = OkHttpClient.Builder()
             .retryOnConnectionFailure(false)
             .readTimeout(500, TimeUnit.MILLISECONDS)
-            .addInterceptor(ReadRetryInterceptor())
+            .addInterceptor(ReadRetryInterceptor(pause = { pauses += it }))
+            .addNetworkInterceptor(SentMarkerInterceptor())
             .build()
     }
 
@@ -65,5 +67,34 @@ class ReadRetryInterceptorTest {
         val response = client.newCall(Request.Builder().url(server.url("/x")).build()).execute()
         assertEquals(500, response.code)
         assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `a read that fails before it is sent is repeated twice with the pauses and then fails`() {
+        val dead = MockWebServer().also { it.start() }
+        val url = dead.url("/x")
+        dead.shutdown()
+        val failed = runCatching { client.newCall(Request.Builder().url(url).build()).execute() }
+        assertTrue(failed.isFailure)
+        assertEquals(listOf(1_000L, 2_000L), pauses)
+    }
+
+    @Test
+    fun `a write that fails before it is sent is never repeated`() {
+        val dead = MockWebServer().also { it.start() }
+        val url = dead.url("/x")
+        dead.shutdown()
+        val request = Request.Builder().url(url).post("{}".toRequestBody()).build()
+        assertTrue(runCatching { client.newCall(request).execute() }.isFailure)
+        assertTrue(pauses.isEmpty())
+    }
+
+    @Test
+    fun `a read that is dropped after it was sent is repeated once and not after a pause`() {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        assertTrue(runCatching { client.newCall(Request.Builder().url(server.url("/x")).build()).execute() }.isFailure)
+        assertEquals(2, server.requestCount)
+        assertTrue(pauses.isEmpty())
     }
 }

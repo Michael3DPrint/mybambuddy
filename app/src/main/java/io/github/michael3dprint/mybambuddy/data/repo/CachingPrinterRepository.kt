@@ -6,9 +6,12 @@ import io.github.michael3dprint.mybambuddy.data.store.JsonCacheStore
 import io.github.michael3dprint.mybambuddy.domain.connectivity.ConnectivityStatus
 import io.github.michael3dprint.mybambuddy.domain.model.PrintStatus
 import io.github.michael3dprint.mybambuddy.domain.model.Printer
+import io.github.michael3dprint.mybambuddy.domain.model.SavedPrinters
 import io.github.michael3dprint.mybambuddy.domain.repo.PrinterRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /** The saved copy of the printer list. */
 data class PrintersCache(val printers: List<Printer> = emptyList())
@@ -41,6 +44,11 @@ class CachingPrinterRepository(
         inner.getPrintersFlow(pollIntervalMs).map { source.serve(it) }
 
     override suspend fun fetchPrinters(): ApiResult<List<Printer>> = source.serve(inner.fetchPrinters())
+
+    /** The saved copy within its age limit, read from the file off the main thread. */
+    override suspend fun savedPrinters(): SavedPrinters? = withContext(Dispatchers.IO) {
+        source.saved()?.let { SavedPrinters(it.value, it.savedAt) }
+    }
 
     override suspend fun fetchPrinter(printerId: String): ApiResult<Printer> {
         val result = inner.fetchPrinter(printerId)

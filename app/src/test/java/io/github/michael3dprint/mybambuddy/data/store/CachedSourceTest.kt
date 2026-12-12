@@ -76,6 +76,20 @@ class CachedSourceTest {
     }
 
     @Test
+    fun `the saved printer list is returned with its save time and ignored when too old`() = runBlocking {
+        val live = Printers(ApiResult.Success(listOf(printer)))
+        val repo =
+            CachingPrinterRepository(live, storeFor("p", PrintersCache::class.java), connectivity, maxAgeMs = 3_600_000L, clock = { now })
+        assertEquals(null, repo.savedPrinters())
+        repo.fetchPrinters()
+        val saved = repo.savedPrinters()
+        assertEquals(listOf(printer), saved?.printers)
+        assertEquals(now, saved?.savedAt)
+        now += 7_200_000L
+        assertEquals(null, repo.savedPrinters())
+    }
+
+    @Test
     fun `a copy older than the max age is ignored`() = runBlocking {
         val live = Printers(ApiResult.Success(listOf(printer)))
         val repo =

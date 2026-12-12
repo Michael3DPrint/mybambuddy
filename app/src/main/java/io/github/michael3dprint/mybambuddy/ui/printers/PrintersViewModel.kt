@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import io.github.michael3dprint.mybambuddy.data.api.ApiResult
 import io.github.michael3dprint.mybambuddy.data.api.isUnreachable
 import io.github.michael3dprint.mybambuddy.data.api.toUiErrorState
+import io.github.michael3dprint.mybambuddy.domain.connectivity.AlwaysOnline
+import io.github.michael3dprint.mybambuddy.domain.connectivity.ConnectivityStatus
 import io.github.michael3dprint.mybambuddy.domain.model.Printer
 import io.github.michael3dprint.mybambuddy.domain.policy.MaintenanceBadge
 import io.github.michael3dprint.mybambuddy.domain.policy.PollInterval
@@ -24,6 +26,8 @@ class PrintersViewModel(
     private val pollIntervalMs: suspend () -> Long = { PollInterval.DEFAULT_MS },
     /** Optional: when given, printer cards show a badge for upkeep that is due. One overview read, never one per card. */
     private val maintenance: MaintenanceRepository? = null,
+    /** Tells whether a live answer has come, so the saved-list strip goes away at the right moment (design 64). */
+    private val connectivity: ConnectivityStatus = AlwaysOnline,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<PrintersUiState>(PrintersUiState.Loading)
@@ -40,9 +44,21 @@ class PrintersViewModel(
         if (pollingJob?.isActive == true) return
         pollingJob?.cancel()
         loadMaintenance()
+        showSavedListFirst()
         pollingJob = viewModelScope.launch {
             repository.getPrintersFlow(pollIntervalMs()).collect { result ->
                 handleResult(result)
+            }
+        }
+    }
+
+    /** While nothing has arrived yet, shows the saved list at once instead of the skeleton. A live answer replaces it. */
+    private fun showSavedListFirst() {
+        if (_uiState.value !is PrintersUiState.Loading) return
+        viewModelScope.launch {
+            val saved = repository.savedPrinters() ?: return@launch
+            if (saved.printers.isNotEmpty() && _uiState.value is PrintersUiState.Loading) {
+                _uiState.value = PrintersUiState.Success(printers = saved.printers, savedAt = saved.savedAt)
             }
         }
     }
@@ -81,9 +97,12 @@ class PrintersViewModel(
     private fun handleResult(result: ApiResult<List<Printer>>) {
         when (result) {
             is ApiResult.Success -> {
+                // A saved copy served after a failed read keeps its strip; a live answer (the connectivity object says so) removes it.
+                val savedAt = (_uiState.value as? PrintersUiState.Success)?.savedAt?.takeUnless { connectivity.state.value.answered }
                 _uiState.value = PrintersUiState.Success(
                     printers = result.data,
                     isRefreshing = false,
+                    savedAt = savedAt,
                 )
             }
             is ApiResult.Error -> {
@@ -104,12 +123,13 @@ class PrintersViewModel(
         private val repository: PrinterRepository,
         private val pollIntervalMs: suspend () -> Long = { PollInterval.DEFAULT_MS },
         private val maintenance: MaintenanceRepository? = null,
+        private val connectivity: ConnectivityStatus = AlwaysOnline,
     ) : ViewModelProvider.Factory {
         // Safe: this factory is only asked for the one ViewModel class it builds.
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(PrintersViewModel::class.java)) {
-                return PrintersViewModel(repository, pollIntervalMs, maintenance) as T
+                return PrintersViewModel(repository, pollIntervalMs, maintenance, connectivity) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }

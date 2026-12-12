@@ -5,6 +5,7 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import io.github.michael3dprint.mybambuddy.data.net.LogRedaction
 import io.github.michael3dprint.mybambuddy.data.net.ReadRetryInterceptor
 import io.github.michael3dprint.mybambuddy.data.net.ResponseSizeLimitInterceptor
+import io.github.michael3dprint.mybambuddy.data.net.SentMarkerInterceptor
 import io.github.michael3dprint.mybambuddy.data.prefs.SettingsRepository
 import io.github.michael3dprint.mybambuddy.util.PrintDeckLogger
 import java.util.concurrent.TimeUnit
@@ -51,6 +52,8 @@ object ApiClient {
             .addInterceptor(ResponseSizeLimitInterceptor())
             // Innermost: repeats a dropped read once (a dead keep-alive connection) and never a write.
             .addInterceptor(ReadRetryInterceptor())
+            // Marks a request once it reaches the network, so a failure before that is known to be a connect failure (design 64).
+            .addNetworkInterceptor(SentMarkerInterceptor())
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(10, TimeUnit.SECONDS)
             .writeTimeout(10, TimeUnit.SECONDS)

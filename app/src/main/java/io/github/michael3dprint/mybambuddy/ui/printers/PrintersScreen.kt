@@ -58,6 +58,8 @@ import io.github.michael3dprint.mybambuddy.ui.common.EmptyState
 import io.github.michael3dprint.mybambuddy.ui.common.Heading
 import io.github.michael3dprint.mybambuddy.ui.common.ListSkeleton
 import io.github.michael3dprint.mybambuddy.ui.theme.Dimens
+import java.text.DateFormat
+import java.util.Date
 
 /** The Printers tab. Starts polling while visible and connects the view model to [PrintersScreenContent]. */
 @Composable
@@ -166,6 +168,21 @@ fun PrintersScreenContent(
                         EmptyPrintersView(onRefresh = onRefresh)
                     } else {
                         Column(modifier = Modifier.fillMaxSize()) {
+                            uiState.savedAt?.let { savedAt ->
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                                ) {
+                                    Text(
+                                        text = "Saved list from ${DateFormat.getTimeInstance(
+                                            DateFormat.SHORT,
+                                        ).format(Date(savedAt))}, updating",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = Dimens.Space.l, vertical = Dimens.Space.s),
+                                    )
+                                }
+                            }
                             uiState.staleError?.let { err ->
                                 Surface(
                                     color = MaterialTheme.colorScheme.errorContainer,

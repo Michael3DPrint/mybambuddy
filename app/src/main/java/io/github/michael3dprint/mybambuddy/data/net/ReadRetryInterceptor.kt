@@ -2,25 +2,50 @@ package io.github.michael3dprint.mybambuddy.data.net
 
 import java.io.IOException
 import java.io.InterruptedIOException
+import java.util.concurrent.TimeUnit
 import okhttp3.Interceptor
 import okhttp3.Response
 
 /**
- * Retries a read (GET or HEAD) once when the network drops it, which is how a connection the server already closed shows up
- * (`unexpected end of stream`). The client turns OkHttp's own retry off so a control command can never be sent twice; this puts back the
- * recovery for requests that are safe to repeat and nothing else. Timeouts are not retried: they would double the wait.
- * It must sit closest to the network so it only ever sees network failures.
+ * Repeats a read (GET or HEAD) that the network drops, and nothing else (design 64). The client turns OkHttp's own retry off so a
+ * control command can never be sent twice; this puts back the recovery for requests that are safe to repeat.
+ *
+ * - A read that failed before it was sent (the connection could not be made, including a connect timeout) is repeated up to
+ *   [ReadRetryPolicy.MAX_REPEATS] times after short pauses. A read gets the shorter connect limit [ReadRetryPolicy.READ_CONNECT_MS].
+ * - A read that failed after it was sent is repeated once at once if the connection was dropped (a keep-alive the server had closed),
+ *   and never after a timeout, because the server may be slow and a repeat doubles the wait.
+ *
+ * It needs [SentMarkerInterceptor] on the same client as a network interceptor, and sits closest to the network among the application
+ * interceptors so it only ever sees network failures.
  */
-class ReadRetryInterceptor : Interceptor {
+class ReadRetryInterceptor(private val pause: (Long) -> Unit = { Thread.sleep(it) }) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val request = chain.request()
-        if (request.method != "GET" && request.method != "HEAD") return chain.proceed(request)
-        return try {
-            chain.proceed(request)
-        } catch (e: InterruptedIOException) {
-            throw e
-        } catch (_: IOException) {
-            chain.proceed(request)
+        val original = chain.request()
+        if (!ReadRetryPolicy.isRead(original.method)) return chain.proceed(original)
+        var repeats = 0
+        var droppedRepeatUsed = false
+        while (true) {
+            val marker = SentMarker()
+            val request = original.newBuilder().tag(SentMarker::class.java, marker).build()
+            try {
+                return chain.withConnectTimeout(ReadRetryPolicy.READ_CONNECT_MS, TimeUnit.MILLISECONDS).proceed(request)
+            } catch (e: IOException) {
+                if (chain.call().isCanceled()) throw e
+                if (marker.reached) {
+                    if (e is InterruptedIOException || droppedRepeatUsed) throw e
+                    droppedRepeatUsed = true
+                } else {
+                    val wait = ReadRetryPolicy.pauseBeforeRepeat(repeats) ?: throw e
+                    repeats++
+                    try {
+                        pause(wait)
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        throw e
+                    }
+                    if (chain.call().isCanceled()) throw e
+                }
+            }
         }
     }
 }

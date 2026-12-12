@@ -193,6 +193,7 @@ Reading order for a newcomer: `README.md`, this file, `docs/ENGINEERING_STANDARD
 | `docs/design/61-navigation-pages-and-overlays.md` | Printer page, Alerts, Help, print flow and queue job |
 | `docs/design/62-mermaid-diagrams.md` | Mermaid diagrams |
 | `docs/design/63-screen-transitions.md` | Tab crossfade and page slide |
+| `docs/design/64-cold-start-resilience.md` | Retrying unsent reads, showing the saved printer list first, and a startup grace before offline |
 | `docs/design/filament-ams-drying-nfc-barcode.md` | Filament tab: spools, AMS, drying, NFC tags and barcode |
 
 ## Glossary
